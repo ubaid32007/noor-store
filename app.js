@@ -535,6 +535,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request too large.' });
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
   console.error(err);
+  if (err.code === 'NO_DATABASE') return res.status(503).json({ error: 'The store database is not connected yet. Please check back shortly.' });
   res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 });
 

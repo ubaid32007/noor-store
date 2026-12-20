@@ -81,23 +81,31 @@ var SHAPES = {
 function bottle(p, forceSvg) {
   if (p.image && !forceSvg) return '<img class="photo" src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy">';
   if (p.isSet || p.shape === 'vials') return vials();
-  var s = SHAPES[p.shape] || SHAPES.rect, id = 'b' + (uid++), L = s.label, c2 = shade(p.color, -0.3), capHi = shade(p.cap, 0.25);
+  var s = SHAPES[p.shape] || SHAPES.rect, id = 'b' + (uid++), L = s.label;
+  var c2 = shade(p.color, -0.34), c1 = shade(p.color, 0.18), capHi = shade(p.cap, 0.35), capLo = shade(p.cap, -0.4);
   return '<svg class="bottle" viewBox="0 0 120 170" role="img" aria-label="' + esc(p.name) + ' bottle" xmlns="http://www.w3.org/2000/svg">' +
     '<defs><clipPath id="' + id + 'c"><path d="' + s.d + '"/></clipPath>' +
-    '<linearGradient id="' + id + 's" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/><stop offset=".38" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".24"/></linearGradient>' +
-    '<linearGradient id="' + id + 'l" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + p.color + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
-    '<rect x="54" y="30" width="12" height="20" fill="' + capHi + '"/>' +
-    '<rect x="45" y="6" width="30" height="26" rx="4" fill="' + p.cap + '"/>' +
-    '<rect x="49" y="10" width="4" height="18" rx="2" fill="#FFFFFF" fill-opacity=".22"/>' +
+    '<linearGradient id="' + id + 'k" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="' + capLo + '"/><stop offset=".28" stop-color="' + capHi + '"/><stop offset=".55" stop-color="' + p.cap + '"/><stop offset="1" stop-color="' + capLo + '"/></linearGradient>' +
+    '<linearGradient id="' + id + 'g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8A6A22"/><stop offset=".35" stop-color="#F1D88A"/><stop offset=".7" stop-color="#C9A24A"/><stop offset="1" stop-color="#7A5C1B"/></linearGradient>' +
+    '<linearGradient id="' + id + 's" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".42"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".78" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".3"/></linearGradient>' +
+    '<linearGradient id="' + id + 'l" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset=".55" stop-color="' + p.color + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient>' +
+    '<linearGradient id="' + id + 'h" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>' +
+    '<ellipse cx="60" cy="163" rx="40" ry="4.5" fill="#000" fill-opacity=".16"/>' +
+    '<rect x="54" y="30" width="12" height="20" fill="url(#' + id + 'g)"/>' +
+    '<rect x="45" y="5" width="30" height="26" rx="4" fill="url(#' + id + 'k)"/>' +
+    '<rect x="45" y="5" width="30" height="3" rx="1.5" fill="#FFFFFF" fill-opacity=".28"/>' +
+    '<rect x="47" y="30" width="26" height="6" rx="2" fill="url(#' + id + 'g)"/>' +
     '<path class="b-glass" d="' + s.d + '"/>' +
     '<g clip-path="url(#' + id + 'c)"><rect x="0" y="' + s.level + '" width="120" height="' + (170 - s.level) + '" fill="url(#' + id + 'l)"/>' +
-    '<rect x="0" y="' + s.level + '" width="120" height="3" fill="#FFFFFF" fill-opacity=".35"/>' +
-    '<rect x="0" y="0" width="120" height="170" fill="url(#' + id + 's)"/></g>' +
+    '<ellipse cx="60" cy="' + s.level + '" rx="70" ry="2.6" fill="#FFFFFF" fill-opacity=".42"/>' +
+    '<rect x="0" y="0" width="120" height="170" fill="url(#' + id + 's)"/>' +
+    '<path d="M28 52L52 46L36 150L26 150z" fill="url(#' + id + 'h)" opacity=".7"/></g>' +
     '<path class="b-outline" d="' + s.d + '"/>' +
     '<rect class="b-label" x="' + L.x + '" y="' + L.y + '" width="' + L.w + '" height="' + L.h + '" rx="2"/>' +
-    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + 11) + '" font-size="6" letter-spacing="1.6">NOOR</text>' +
-    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + L.h / 2 + 8) + '" font-size="13">N°' + (p.no || '') + '</text>' +
-    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + L.h - 5) + '" font-size="4.6" letter-spacing="1">EAU DE PARFUM</text>' +
+    '<rect x="' + (L.x + 2.5) + '" y="' + (L.y + 2.5) + '" width="' + (L.w - 5) + '" height="' + (L.h - 5) + '" rx="1" fill="none" stroke="#C9A24A" stroke-width=".6"/>' +
+    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + 11) + '" font-size="5.6" letter-spacing="1.6">NOOR</text>' +
+    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + L.h / 2 + 3) + '" font-size="12" font-style="italic">N\u00b0' + (p.no || '') + '</text>' +
+    '<text class="b-t" x="' + (L.x + L.w / 2) + '" y="' + (L.y + L.h - 6) + '" font-size="3.9" letter-spacing=".9">EAU DE PARFUM</text>' +
     '</svg>';
 }
 function vials() {
@@ -115,7 +123,32 @@ function vials() {
 }
 
 /* ---------- State ---------- */
-var state = { family: 'All', gender: 'All', sort: 'featured', q: '' };
+var state = { family: 'All', gender: 'All', sort: 'featured', q: '', saved: false };
+var wish = [];
+var HEART = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+var isWished = function (id) { return wish.indexOf(id) !== -1; };
+function loadWish() { var w = store.get('noor-wish'); wish = Array.isArray(w) ? w.filter(function (x) { return typeof x === 'string'; }) : []; }
+function pruneWish() { wish = wish.filter(function (id) { return !!byId(id); }); store.set('noor-wish', wish); }
+function syncWish() {
+  var c = $('#wish-count'); c.textContent = wish.length; c.hidden = !wish.length;
+  $$('[data-act="wish"]').forEach(function (b) {
+    var on = isWished(b.dataset.id); b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + (byId(b.dataset.id) ? byId(b.dataset.id).name : 'fragrance') + (on ? ' from saved' : ' for later'));
+  });
+}
+function toggleWish(id) {
+  var i = wish.indexOf(id);
+  if (i === -1) { wish.push(id); toast('Saved for later'); } else wish.splice(i, 1);
+  store.set('noor-wish', wish); syncWish();
+  if (state.saved) { renderChips(); renderGrid(); }
+  else renderChips();
+}
+function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); }
+function initTheme() { var t = store.get('noor-theme'); if (t === 'light' || t === 'dark') applyTheme(t); }
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  var next = cur === 'dark' ? 'light' : 'dark'; applyTheme(next); store.set('noor-theme', next);
+}
 var cart = [];
 var promo = null; // {code, percent}
 var saveCart = function () { store.set('noor-cart', cart); store.set('noor-promo', promo); };
@@ -149,35 +182,59 @@ function renderChrome() {
   $('#ft-contact').innerHTML = c.join('');
 }
 
-/* ---------- Hero, families ---------- */
+/* ---------- Hero, ticker, families ---------- */
+var heroPick = [], heroIdx = 0, heroTimer = null, heroPaused = false;
+var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function renderHero() {
-  var pick = PRODUCTS.filter(function (p) { return !p.isSet; }).slice(0, 3);
-  while (pick.length && pick.length < 3) pick.push(pick[0]);
-  if (!pick.length) { $('#stage').innerHTML = ''; return; }
-  var a = pick[0], b = pick[1], c = pick[2];
-  var tag = function (p, cls) { return '<span class="note-tag ' + cls + '" style="--c:' + esc(p.color) + '"><i></i>' + esc((p.notes.heart[0] || p.notes.top[0] || p.family)) + '</span>'; };
-  $('#stage').innerHTML =
-    '<div class="b b1">' + bottle(a, true) + '</div><div class="b b2">' + bottle(b, true) + '</div><div class="b b3">' + bottle(c, true) + '</div>' +
-    tag(a, 'nt1') + tag(b, 'nt2') + tag(c, 'nt3');
+  heroPick = PRODUCTS.filter(function (p) { return !p.isSet && inStock(p); }).slice(0, 3);
+  if (!heroPick.length) heroPick = PRODUCTS.filter(function (p) { return !p.isSet; }).slice(0, 3);
+  if (!heroPick.length) { $('#stage').innerHTML = ''; $('#hero-now').innerHTML = ''; return; }
+  heroIdx = 0; paintHero(); startHero();
+}
+function paintHero() {
+  var p = heroPick[heroIdx];
+  $('#hero').style.setProperty('--tint', p.color);
+  var chip = function (n, cls, c) { return n ? '<span class="note-tag ' + cls + '" style="--c:' + esc(c) + '"><i></i>' + esc(n) + '</span>' : ''; };
+  $('#stage').innerHTML = '<div class="hs-bottle">' + bottle(p, true) + '</div>' +
+    chip(p.notes.top[0], 'nt1', shade(p.color, 0.3)) + chip(p.notes.heart[0], 'nt2', p.color) + chip(p.notes.base[0], 'nt3', shade(p.color, -0.3));
+  $('#hero-now').innerHTML = '<div class="hn-text"><span class="eyebrow">Featured</span><strong>' + esc(p.name) + '</strong><span>' + esc(p.family) + ' \u00b7 from ' + fmt(minPrice(p)) + '</span></div>' +
+    '<button class="btn btn-sm btn-primary" data-act="open-product" data-id="' + esc(p.id) + '">View</button>' +
+    (heroPick.length > 1 ? '<div class="hn-dots">' + heroPick.map(function (x, i) { return '<button type="button" data-act="hero-go" data-i="' + i + '" aria-label="Show ' + esc(x.name) + '" aria-current="' + (i === heroIdx) + '"></button>'; }).join('') + '</div>' : '');
+}
+function startHero() {
+  clearInterval(heroTimer);
+  if (reduceMotion || heroPick.length < 2) return;
+  heroTimer = setInterval(function () {
+    if (heroPaused || document.hidden || openId) return;
+    heroIdx = (heroIdx + 1) % heroPick.length; paintHero();
+  }, 6000);
+}
+function renderTicker() {
+  var names = PRODUCTS.filter(function (p) { return !p.isSet; }).map(function (p) { return p.name; });
+  if (!names.length) { $('#ticker').innerHTML = ''; return; }
+  var one = names.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('');
+  $('#ticker').innerHTML = one + one + one + one;
 }
 function renderFamilies() {
-  $('#fam-grid').style.gridTemplateColumns = FAMILIES.length && FAMILIES.length < 5 ? 'repeat(' + FAMILIES.length + ',1fr)' : '';
   $('#fam-grid').innerHTML = FAMILIES.map(function (f) {
-    var n = PRODUCTS.filter(function (p) { return p.family === f.k; }).length;
-    return '<button class="fam" data-act="family" data-v="' + esc(f.k) + '"><span class="count">' + n + (n === 1 ? ' fragrance' : ' fragrances') + '</span><h3>' + esc(f.k) + '</h3><p>' + esc(f.d) + '</p></button>';
+    var list = PRODUCTS.filter(function (p) { return p.family === f.k; }), n = list.length;
+    return '<button class="fam" data-act="family" data-v="' + esc(f.k) + '" style="--c:' + esc(list[0].color) + '"><span class="arrow"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span class="count">' + n + (n === 1 ? ' fragrance' : ' fragrances') + '</span><h3>' + esc(f.k) + '</h3><p>' + esc(f.d) + '</p></button>';
   }).join('');
 }
 
 /* ---------- Shop ---------- */
 function renderChips() {
   var all = ['All'].concat(FAMILIES.map(function (f) { return f.k; }));
-  $('#chips').innerHTML = all.map(function (k) {
-    return '<button type="button" class="chip" data-act="chip" data-v="' + esc(k) + '" aria-pressed="' + (state.family === k) + '">' + esc(k) + '</button>';
+  var html = all.map(function (k) {
+    return '<button type="button" class="chip" data-act="chip" data-v="' + esc(k) + '" aria-pressed="' + (!state.saved && state.family === k) + '">' + esc(k) + '</button>';
   }).join('');
+  if (wish.length || state.saved) html += '<button type="button" class="chip" data-act="chip-saved" aria-pressed="' + state.saved + '">Saved (' + wish.length + ')</button>';
+  $('#chips').innerHTML = html;
 }
 function visible() {
   var q = state.q.trim().toLowerCase();
   var list = PRODUCTS.filter(function (p) {
+    if (state.saved && !isWished(p.id)) return false;
     if (state.family !== 'All' && p.family !== state.family) return false;
     if (state.gender !== 'All' && p.gender !== state.gender) return false;
     if (q) {
@@ -192,20 +249,23 @@ function visible() {
   return list;
 }
 function card(p) {
-  var notes = p.isSet ? 'One vial of every fragrance' : p.notes.top.slice(0, 1).concat(p.notes.heart.slice(0, 1), p.notes.base.slice(0, 1)).join(' · ').toLowerCase();
-  var out = !inStock(p);
-  return '<article class="card">' +
-    '<button class="card-media" data-act="open-product" data-id="' + esc(p.id) + '" style="--c:' + esc(p.color) + '" aria-label="View ' + esc(p.name) + '">' + bottle(p) +
-    '<span class="tag' + (out ? ' soldout' : '') + '">' + esc(out ? 'Sold out' : (p.isSet ? 'Sample set' : p.gender)) + '</span></button>' +
+  var notes = p.isSet ? 'One vial of every fragrance' : p.notes.top.slice(0, 1).concat(p.notes.heart.slice(0, 1), p.notes.base.slice(0, 1)).join(' \u00b7 ').toLowerCase();
+  var out = !inStock(p), left = p.sizes.reduce(function (a, x) { return a + Math.max(0, x.stock); }, 0);
+  var tag = out ? ['soldout', 'Sold out'] : (left <= 5 ? ['low', 'Few left'] : ['', p.isSet ? 'Sample set' : p.gender]);
+  var on = isWished(p.id);
+  return '<article class="card" style="--c:' + esc(p.color) + '">' +
+    '<button class="card-media" data-act="open-product" data-id="' + esc(p.id) + '" aria-label="View ' + esc(p.name) + '">' + bottle(p) +
+    '<span class="tag ' + tag[0] + '">' + esc(tag[1]) + '</span></button>' +
+    '<button class="heart" data-act="wish" data-id="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' : 'Save ') + esc(p.name) + (on ? ' from saved' : ' for later') + '">' + HEART + '</button>' +
     '<div class="card-body"><span class="fam-line">' + esc(p.isSet ? 'Discovery' : p.family) + '</span><h3>' + esc(p.name) + '</h3><p class="notes-line">' + esc(notes) + '</p>' +
     '<div class="card-foot"><span class="price">' + (p.sizes.length > 1 ? '<small>from</small>' : '') + fmt(minPrice(p)) + '</span>' +
     '<button class="btn btn-sm" data-act="quick-add" data-id="' + esc(p.id) + '"' + (out ? ' disabled' : '') + ' aria-label="Add ' + esc(p.name) + ' to bag">Add to bag</button></div></div></article>';
 }
 function renderGrid() {
   var list = visible();
-  $('#result-line').textContent = loaded ? list.length + ' fragrance' + (list.length === 1 ? '' : 's') + (state.family !== 'All' ? ' in ' + state.family : '') : '';
+  $('#result-line').textContent = loaded ? list.length + ' fragrance' + (list.length === 1 ? '' : 's') + (state.saved ? ' saved' : (state.family !== 'All' ? ' in ' + state.family : '')) : '';
   if (!list.length) {
-    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><p>' + (PRODUCTS.length ? 'No fragrances match those filters.' : 'The collection is being updated. Please check back soon.') + '</p>' +
+    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><p>' + (state.saved && !wish.length ? 'Nothing saved yet. Tap the heart on any fragrance to keep it here.' : PRODUCTS.length ? 'No fragrances match those filters.' : 'The collection is being updated. Please check back soon.') + '</p>' +
       (PRODUCTS.length ? '<button class="btn btn-sm" data-act="clear-filters">Clear filters</button>' : '') + '</div>';
     return;
   }
@@ -314,9 +374,20 @@ function openProduct(id, opener) {
     }).join('') + '</div></fieldset>' +
     '<p class="stock-note" id="pm-stock" role="status"></p>' +
     '<div class="buy"><div class="stepper" role="group" aria-label="Quantity"><button type="button" data-act="pm-dec" aria-label="Decrease quantity">\u2212</button><output id="pm-qty" aria-live="polite">1</output><button type="button" data-act="pm-inc" aria-label="Increase quantity">+</button></div>' +
-    '<button class="btn btn-primary" data-act="pm-add" id="pm-add"></button></div></div></div>';
-  updatePm();
+    '<button class="btn btn-primary" data-act="pm-add" id="pm-add"></button>' +
+    '<button type="button" class="icon-btn" data-act="wish" data-id="' + esc(p.id) + '" aria-pressed="' + isWished(p.id) + '" aria-label="Save ' + esc(p.name) + ' for later">' + HEART + '</button></div>' +
+    related(p) + '</div></div>';
+  updatePm(); syncWish();
   openOverlay('ov-product', opener);
+}
+function related(p) {
+  var pool = PRODUCTS.filter(function (x) { return x.id !== p.id && !x.isSet; });
+  var same = pool.filter(function (x) { return x.family === p.family; }), rest = pool.filter(function (x) { return x.family !== p.family; });
+  var pick = same.concat(rest).slice(0, 3);
+  if (!pick.length) return '';
+  return '<div class="related"><p class="eyebrow">You may also like</p><div class="rel-row">' + pick.map(function (x) {
+    return '<button type="button" class="rel" data-act="open-product" data-id="' + esc(x.id) + '" style="--c:' + esc(x.color) + '">' + bottle(x) + '<span>' + esc(x.name) + '</span></button>';
+  }).join('') + '</div></div>';
 }
 function updatePm() {
   var p = byId(pm.id), s = sizeOf(p, pm.size);
@@ -353,6 +424,13 @@ function refocus(act, key) {
   for (var i = 0; i < els.length; i++) { if (els[i].dataset.key === key) { els[i].focus(); return; } }
 }
 var promoMsg = { t: '', ok: false };
+function upsell() {
+  var set = PRODUCTS.filter(function (p) { return p.isSet && inStock(p); })[0];
+  if (!set || cart.some(function (i) { return i.id === set.id; })) return '';
+  var s = set.sizes.filter(function (x) { return x.stock > 0; })[0];
+  return '<div class="upsell"><div class="thumb">' + bottle(set, true) + '</div><div><strong>' + esc(set.name) + '</strong><span>Try every fragrance from ' + fmt(s.p) + '</span></div>' +
+    '<button class="btn btn-sm" data-act="quick-add" data-id="' + esc(set.id) + '">Add</button></div>';
+}
 function renderCart(focusAct, focusKey) {
   var t = totals(); $('#bag-count').textContent = t.count;
   var el = $('#cart');
@@ -371,7 +449,7 @@ function renderCart(focusAct, focusKey) {
   }).join('');
   el.innerHTML = head +
     (shipNote ? '<div><p class="ship-note">' + shipNote + '</p><div class="ship-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>' : '') +
-    '<div class="lines">' + lines + '</div>' +
+    '<div class="lines">' + lines + '</div>' + upsell() +
     '<form class="promo" id="promo-form" autocomplete="off"><label class="sr-only" for="promo-input">Promo code</label><input class="input" id="promo-input" placeholder="Promo code" value="' + (promo ? esc(promo.code) : '') + '"><button class="btn btn-sm" type="submit">Apply</button></form>' +
     '<p class="msg ' + (promoMsg.ok ? 'ok' : 'err') + '" id="promo-msg" role="status">' + esc(promoMsg.t) + '</p>' +
     '<div class="sums"><div><span>Subtotal</span><span>' + fmt(t.sub) + '</span></div>' +
@@ -504,7 +582,8 @@ function lookupOrder() {
 
 /* ---------- Events ---------- */
 function goShop(family) {
-  if (family) { state.family = family; renderChips(); renderGrid(); }
+  if (family) { state.family = family; state.saved = false; }
+  renderChips(); renderGrid();
   closeOverlay();
   var s = $('#shop'); if (s) s.scrollIntoView();
 }
@@ -526,10 +605,15 @@ document.addEventListener('click', function (e) {
     case 'open-track': $('#nav').classList.remove('open'); openTrack(t); break;
     case 'close': closeOverlay(); break;
     case 'close-shop': goShop(); break;
-    case 'family': goShop(t.dataset.v); break;
-    case 'chip': state.family = t.dataset.v; renderChips(); renderGrid(); break;
+    case 'family': state.saved = false; goShop(t.dataset.v); break;
+    case 'wish': toggleWish(t.dataset.id); break;
+    case 'theme': toggleTheme(); break;
+    case 'show-saved': state.saved = true; state.family = 'All'; renderChips(); renderGrid(); goShop(); break;
+    case 'chip-saved': state.saved = !state.saved; renderChips(); renderGrid(); break;
+    case 'hero-go': heroIdx = Number(t.dataset.i) || 0; paintHero(); startHero(); break;
+    case 'chip': state.family = t.dataset.v; state.saved = false; renderChips(); renderGrid(); break;
     case 'clear-filters':
-      state = { family: 'All', gender: 'All', sort: 'featured', q: '' };
+      state = { family: 'All', gender: 'All', sort: 'featured', q: '', saved: false };
       $('#q').value = ''; $('#gender').value = 'All'; $('#sort').value = 'featured'; renderChips(); renderGrid(); break;
     case 'retry': boot(); break;
     case 'pm-size': pm.size = t.dataset.v; updatePm(); break;
@@ -567,6 +651,10 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && op
 $('#q').addEventListener('input', function (e) { state.q = e.target.value; renderGrid(); });
 $('#gender').addEventListener('change', function (e) { state.gender = e.target.value; renderGrid(); });
 $('#sort').addEventListener('change', function (e) { state.sort = e.target.value; renderGrid(); });
+$('#hero').addEventListener('mouseenter', function () { heroPaused = true; });
+$('#hero').addEventListener('mouseleave', function () { heroPaused = false; });
+$('#hero').addEventListener('focusin', function () { heroPaused = true; });
+$('#hero').addEventListener('focusout', function () { heroPaused = false; });
 $('#unfold-sel').addEventListener('change', function (e) { renderUnfold(e.target.value); });
 $('#menu-btn').addEventListener('click', function () {
   var o = $('#nav').classList.toggle('open'); this.setAttribute('aria-expanded', String(o));
@@ -575,13 +663,16 @@ $('#nav').addEventListener('click', function (e) { if (e.target.tagName === 'A')
 
 /* ---------- Boot ---------- */
 function renderAll() {
-  renderChrome(); renderHero(); renderFamilies(); renderChips(); renderGrid(); renderQuiz(); renderUnfoldSelect(); renderCart();
+  pruneWish();
+  renderChrome(); renderHero(); renderTicker(); renderFamilies(); renderChips(); renderGrid(); renderQuiz(); renderUnfoldSelect(); renderCart(); syncWish();
 }
 function boot() {
-  $('#grid').innerHTML = '<p class="loading">Loading the collection…</p>';
-  loadStore().then(function () { sanitizeCart(); renderAll(); }).catch(function () {
-    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><p>We could not load the collection. Check your connection and try again.</p><button class="btn btn-sm" data-act="retry">Try again</button></div>';
+  $('#grid').innerHTML = '<p class="loading">Loading the collection\u2026</p>';
+  loadStore().then(function () { sanitizeCart(); renderAll(); }).catch(function (e) {
+    var msg = e && e.status === 503 ? e.message : 'We could not load the collection. Check your connection and try again.';
+    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><p>' + esc(msg) + '</p><button class="btn btn-sm" data-act="retry">Try again</button></div>';
   });
 }
+initTheme(); loadWish(); syncWish();
 boot();
 })();

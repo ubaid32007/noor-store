@@ -32,7 +32,7 @@ async function makeDriver() {
       }
     };
   }
-  if (process.env.VERCEL) throw new Error('DATABASE_URL is not set. Add a Postgres database to this Vercel project (Storage tab) and redeploy.');
+  if (process.env.VERCEL) { const e = new Error('DATABASE_URL is not set. Add a Postgres database to this Vercel project (Storage tab) and redeploy.'); e.code = 'NO_DATABASE'; throw e; }
   const mod = '@electric-sql/pglite'; // loaded by name so hosted deployments never bundle it
   const { PGlite } = await import(mod);
   fs.mkdirSync(DATA_DIR, { recursive: true });

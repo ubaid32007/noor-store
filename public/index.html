@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Noor Parfumerie</title>
 <meta name="description" content="Original eau de parfums built around notes you can name. Order online with cash on delivery or bank transfer.">
-<meta name="theme-color" content="#F1EFF5">
+<meta name="theme-color" content="#F6F3F8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="/store.css">
 </head>
 <body>
@@ -25,40 +25,57 @@
         <a href="#faq">FAQ</a>
         <a href="#track" data-act="open-track">Track order</a>
       </nav>
-      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-      <button class="bag-btn" data-act="open-cart" aria-label="Open bag">
-        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
-        <span>Bag</span><span class="bag-count" id="bag-count" aria-live="polite">0</span>
-      </button>
+      <div class="head-actions">
+        <button class="icon-btn" id="theme-btn" data-act="theme" aria-label="Switch between light and dark">
+          <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+        <button class="icon-btn has-count" data-act="show-saved" aria-label="Saved fragrances">
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+          <span class="dot-count" id="wish-count" hidden>0</span>
+        </button>
+        <button class="bag-btn" data-act="open-cart" aria-label="Open bag">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
+          <span class="bag-label">Bag</span><span class="bag-count" id="bag-count" aria-live="polite">0</span>
+        </button>
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main id="top">
-    <section class="hero">
+    <section class="hero" id="hero">
+      <div class="hero-bg" id="hero-bg" aria-hidden="true"></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow">Eau de parfum · 50 ml and 100 ml</p>
-          <h1>Scent, composed slowly.</h1>
+          <h1>Scent, <em>composed</em> slowly.</h1>
           <p class="lead">Nine eau de parfums, each built around notes you can name. Start with the discovery set, then choose a bottle you will finish.</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="#shop">Shop fragrances</a>
             <a class="btn" href="#scent-finder">Find your scent</a>
           </div>
+          <div class="hero-now" id="hero-now"></div>
           <ul class="perks" id="perks"></ul>
         </div>
-        <div class="stage" id="stage" aria-hidden="true"></div>
+        <div class="hero-stage" id="stage" aria-hidden="true"></div>
       </div>
     </section>
 
-    <section id="families" class="sec" style="padding-top:0">
+    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+    <section id="families" class="sec">
       <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">Five families</p>
+          <h2>Start with the mood</h2>
+        </div>
         <div class="fam-grid" id="fam-grid"></div>
       </div>
     </section>
 
-    <section id="shop" class="sec">
+    <section id="shop" class="sec sec-tint">
       <div class="wrap">
         <div class="sec-head">
           <p class="eyebrow">The collection</p>
@@ -91,10 +108,10 @@
       </div>
     </section>
 
-    <section id="scent-finder" class="sec" style="padding-top:0">
+    <section id="scent-finder" class="sec">
       <div class="wrap">
         <div class="quiz-box">
-          <div>
+          <div class="quiz-intro">
             <p class="eyebrow">Scent finder</p>
             <h2>Three questions, three matches</h2>
             <p class="lead">Tell us when you wear it, what you like the sound of and how present it should be.</p>
@@ -104,7 +121,7 @@
       </div>
     </section>
 
-    <section id="unfolding" class="sec">
+    <section id="unfolding" class="sec sec-tint">
       <div class="wrap">
         <div class="sec-head">
           <p class="eyebrow">Top, heart and base</p>
@@ -121,13 +138,13 @@
       </div>
     </section>
 
-    <section id="story" class="sec" style="padding-top:0">
+    <section id="story" class="sec">
       <div class="wrap story">
         <div>
           <p class="eyebrow">Our approach</p>
-          <h2 style="margin-top:12px">One note you can name</h2>
+          <h2 style="margin-top:12px">One note you <em>can name</em></h2>
         </div>
-        <div style="display:flex;flex-direction:column;gap:28px">
+        <div class="story-right">
           <div class="story-copy">
             <p>Every fragrance here starts from a single idea: a rose, a stand of cedar, a cup of chai. The rest of the formula supports that note instead of hiding it.</p>
             <p>That makes the bottles easy to read. If you like the way saffron smells, you will find it listed in plain words on every page that uses it.</p>
@@ -141,13 +158,13 @@
       </div>
     </section>
 
-    <section id="faq" class="sec" style="padding-top:0">
+    <section id="faq" class="sec sec-tint">
       <div class="wrap">
         <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you order</h2></div>
         <div class="faq">
           <details><summary>How long does delivery take?</summary><p>Orders leave within two working days. Delivery usually takes three to five working days across Pakistan.</p></details>
           <details><summary>Can I pay on delivery?</summary><p>Yes. Cash on delivery is available on every order. You can also choose bank transfer at checkout.</p></details>
-          <details><summary>What is in the discovery set?</summary><p>Nine 2 ml vials, one of each fragrance in the collection. It is the easiest way to find your favourite before buying a full bottle.</p></details>
+          <details><summary>What is in the discovery set?</summary><p>One 2 ml vial of each fragrance in the collection. It is the easiest way to find your favourite before buying a full bottle.</p></details>
           <details><summary>Can I return a bottle?</summary><p>Unopened bottles can be returned within seven days of delivery. Opened bottles and discovery sets cannot be returned for hygiene reasons.</p></details>
           <details><summary>How long does a bottle last?</summary><p>A 50 ml bottle gives roughly 500 sprays. Store it away from heat and direct sunlight to keep the scent true.</p></details>
         </div>
@@ -160,7 +177,7 @@
       <div class="foot-grid">
         <div>
           <a class="logo" href="#top">NOOR<small>PARFUMERIE</small></a>
-          <p style="margin-top:16px;color:var(--muted);max-width:34ch">Original eau de parfums, composed around notes you can name.</p>
+          <p class="foot-tag">Original eau de parfums, composed around notes you can name.</p>
         </div>
         <div>
           <h3>Shop</h3>
