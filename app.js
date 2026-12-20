@@ -440,6 +440,7 @@ function normalizeProduct(b, id) {
   });
   return {
     id,
+    brand: str(b.brand, 'Brand', { max: 60 }) || 'Noor',
     name: str(b.name, 'Name', { min: 2, max: 80 }),
     family: str(b.family, 'Family', { min: 2, max: 30 }),
     gender: ['Women', 'Men', 'Unisex'].includes(b.gender) ? b.gender : 'Unisex',

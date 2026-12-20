@@ -142,9 +142,10 @@ function sizeRow(s) {
 }
 function openProduct(id) {
   var p = id ? products.filter(function (x) { return x.id === id; })[0] : null;
-  p = p || { name: '', family: 'Floral', gender: 'Unisex', description: '', color: '#8B5FA8', cap: '#3D2D5C', shape: 'rect', image: '', notes: { top: [], heart: [], base: [] }, occ: ['day', 'evening'], intensity: 2, longevity: 3, projection: 3, isSet: false, active: true, sort: products.length, sizes: [{ label: '50 ml', price: '', stock: 10 }, { label: '100 ml', price: '', stock: 10 }] };
+  p = p || { brand: 'Noor', name: '', family: 'Floral', gender: 'Unisex', description: '', color: '#8B5FA8', cap: '#3D2D5C', shape: 'rect', image: '', notes: { top: [], heart: [], base: [] }, occ: ['day', 'evening'], intensity: 2, longevity: 3, projection: 3, isSet: false, active: true, sort: products.length, sizes: [{ label: '50 ml', price: '', stock: 10 }, { label: '100 ml', price: '', stock: 10 }] };
   var opt = function (list, cur) { return list.map(function (v) { return '<option' + (v[0] === cur ? ' selected' : '') + ' value="' + v[0] + '">' + v[1] + '</option>'; }).join(''); };
   openSheet('<h2>' + (id ? 'Edit product' : 'New product') + '</h2><form id="product-form" data-id="' + esc(id || '') + '" novalidate>' +
+    '<div class="field" style="margin-bottom:12px"><label for="p-brand">Brand</label><input class="input" id="p-brand" maxlength="60" list="brand-list" value="' + esc(p.brand || 'Noor') + '"><datalist id="brand-list"><option>Noor</option><option>Dior</option><option>Chanel</option><option>Creed</option><option>Tom Ford</option><option>Lattafa</option><option>Armaf</option></datalist><span class="hint">Use Noor for your own line. Any other name appears in the Designer section.</span></div>' +
     '<div class="grid2"><div class="field"><label for="p-name">Name</label><input class="input" id="p-name" maxlength="80" value="' + esc(p.name) + '"></div>' +
     '<div class="field"><label for="p-family">Scent family</label><input class="input" id="p-family" maxlength="30" list="fam-list" value="' + esc(p.family) + '"><datalist id="fam-list"><option>Floral</option><option>Woody</option><option>Fresh</option><option>Oriental</option><option>Gourmand</option><option>Discovery</option></datalist></div></div>' +
     '<div class="field" style="margin-top:12px"><label for="p-desc">Description</label><textarea id="p-desc" maxlength="600">' + esc(p.description) + '</textarea></div>' +
@@ -174,7 +175,7 @@ function readProductForm() {
     return { label: r.querySelector('.sz-label').value.trim(), price: r.querySelector('.sz-price').value, stock: r.querySelector('.sz-stock').value };
   });
   return {
-    name: v('p-name'), family: v('p-family'), gender: v('p-gender'), description: v('p-desc'), shape: v('p-shape'),
+    brand: v('p-brand'), name: v('p-name'), family: v('p-family'), gender: v('p-gender'), description: v('p-desc'), shape: v('p-shape'),
     color: v('p-color'), cap: v('p-cap'), image: v('p-image'), notesTop: v('p-top'), notesHeart: v('p-heart'), notesBase: v('p-base'),
     intensity: v('p-int'), longevity: v('p-long'), projection: v('p-proj'), sort: v('p-sort'), occ: occ,
     isSet: $('#p-set').checked, active: $('#p-active').checked, sizes: sizes
