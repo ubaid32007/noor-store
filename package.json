@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "description": "Noor Parfumerie: perfume storefront with orders, stock and an admin panel",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "node --disable-warning=ExperimentalWarning --watch server.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "express": "^4.21.2",
-    "nodemailer": "^6.9.16"
+    "nodemailer": "^10.6.8",
+    "pg": "^8.23.1"
   }
 }

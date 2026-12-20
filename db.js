@@ -1,15 +1,51 @@
-import { DatabaseSync } from 'node:sqlite';
+// Data layer.
+//  - With DATABASE_URL set (Vercel + Neon, Railway, Render, any Postgres): uses that Postgres database.
+//  - Without it (your own computer): uses PGlite, a real Postgres that stores its files in ./data. Nothing to install.
 import fs from 'node:fs';
 import path from 'node:path';
 import { SEED_PRODUCTS, SEED_PROMOS, DEFAULT_SETTINGS } from './seed.js';
 
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+export const usingPostgres = Boolean(DATABASE_URL);
 
-export const db = new DatabaseSync(path.join(DATA_DIR, 'store.db'));
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+/* ---------- Driver ---------- */
+async function makeDriver() {
+  if (DATABASE_URL) {
+    const pg = (await import('pg')).default;
+    const pool = new pg.Pool({ connectionString: DATABASE_URL, max: Number(process.env.PG_POOL_MAX) || 3 });
+    pool.on('error', (e) => console.error('Database pool error:', e.message));
+    return {
+      query: async (sql, params = []) => (await pool.query(sql, params)).rows,
+      exec: async (sql) => { await pool.query(sql); },
+      tx: async (fn) => {
+        const c = await pool.connect();
+        try {
+          await c.query('BEGIN');
+          const out = await fn({ query: async (sql, params = []) => (await c.query(sql, params)).rows });
+          await c.query('COMMIT');
+          return out;
+        } catch (err) {
+          try { await c.query('ROLLBACK'); } catch { /* connection already gone */ }
+          throw err;
+        } finally { c.release(); }
+      }
+    };
+  }
+  if (process.env.VERCEL) throw new Error('DATABASE_URL is not set. Add a Postgres database to this Vercel project (Storage tab) and redeploy.');
+  const mod = '@electric-sql/pglite'; // loaded by name so hosted deployments never bundle it
+  const { PGlite } = await import(mod);
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const lite = new PGlite(path.join(DATA_DIR, 'pglite'));
+  await lite.waitReady;
+  return {
+    query: async (sql, params = []) => (await lite.query(sql, params)).rows,
+    exec: async (sql) => { await lite.exec(sql); },
+    tx: (fn) => lite.transaction((t) => fn({ query: async (sql, params = []) => (await t.query(sql, params)).rows }))
+  };
+}
 
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -32,7 +68,7 @@ CREATE TABLE IF NOT EXISTS products (
   sort INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS variants (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   label TEXT NOT NULL,
   price INTEGER NOT NULL CHECK (price >= 0),
@@ -41,9 +77,9 @@ CREATE TABLE IF NOT EXISTS variants (
   UNIQUE (product_id, label)
 );
 CREATE TABLE IF NOT EXISTS orders (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   ref TEXT NOT NULL UNIQUE,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   status TEXT NOT NULL DEFAULT 'pending',
   paid INTEGER NOT NULL DEFAULT 0,
   name TEXT NOT NULL,
@@ -61,7 +97,7 @@ CREATE TABLE IF NOT EXISTS orders (
   admin_note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS order_items (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id SERIAL PRIMARY KEY,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   product_id TEXT NOT NULL,
   variant_id INTEGER,
@@ -84,29 +120,83 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
-`);
+`;
 
-export function tx(fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    try { db.exec('ROLLBACK'); } catch { /* already rolled back */ }
-    throw err;
+/* ---------- Product saving (runs inside a transaction) ---------- */
+async function saveProductWith(c, p) {
+  await c.query(
+    `INSERT INTO products (id, name, family, gender, description, color, cap, shape, image,
+       notes_top, notes_heart, notes_base, occ, intensity, longevity, projection, is_set, active, sort)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+     ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, family=EXCLUDED.family, gender=EXCLUDED.gender,
+       description=EXCLUDED.description, color=EXCLUDED.color, cap=EXCLUDED.cap, shape=EXCLUDED.shape, image=EXCLUDED.image,
+       notes_top=EXCLUDED.notes_top, notes_heart=EXCLUDED.notes_heart, notes_base=EXCLUDED.notes_base, occ=EXCLUDED.occ,
+       intensity=EXCLUDED.intensity, longevity=EXCLUDED.longevity, projection=EXCLUDED.projection,
+       is_set=EXCLUDED.is_set, active=EXCLUDED.active, sort=EXCLUDED.sort`,
+    [p.id, p.name, p.family, p.gender, p.description, p.color, p.cap, p.shape, p.image,
+      p.notes.top.join(', '), p.notes.heart.join(', '), p.notes.base.join(', '), p.occ.join(','),
+      p.intensity, p.longevity, p.projection, p.isSet ? 1 : 0, p.active ? 1 : 0, p.sort]
+  );
+  // Sync sizes by label: update existing, insert new, remove the ones that were dropped.
+  const keep = new Set(p.sizes.map((s) => s.label));
+  for (const v of await c.query('SELECT id, label FROM variants WHERE product_id = $1', [p.id])) {
+    if (!keep.has(v.label)) await c.query('DELETE FROM variants WHERE id = $1', [v.id]);
+  }
+  let i = 0;
+  for (const s of p.sizes) {
+    await c.query(
+      `INSERT INTO variants (product_id, label, price, stock, sort) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (product_id, label) DO UPDATE SET price=EXCLUDED.price, stock=EXCLUDED.stock, sort=EXCLUDED.sort`,
+      [p.id, s.label, s.price, s.stock, i++]
+    );
   }
 }
 
+/* ---------- Start-up: create tables, seed on first run ---------- */
+let driver;
+let starting;
+
+async function init() {
+  driver = await makeDriver();
+  try { await driver.exec(SCHEMA); } catch (e) {
+    // Two cold starts can race to create the tables; the second one simply retries.
+    await new Promise((r) => setTimeout(r, 400));
+    await driver.exec(SCHEMA);
+  }
+  const n = (await driver.query('SELECT COUNT(*)::int AS n FROM products'))[0].n;
+  if (n === 0) {
+    let i = 0;
+    for (const p of SEED_PRODUCTS) {
+      await driver.tx((c) => saveProductWith(c, { gender: 'Unisex', image: '', isSet: false, active: true, sort: i, ...p }));
+      i++;
+    }
+    for (const pr of SEED_PROMOS) {
+      await driver.query('INSERT INTO promos (code, percent, max_uses) VALUES ($1,$2,$3) ON CONFLICT (code) DO NOTHING', [pr.code, pr.percent, pr.maxUses || 0]);
+    }
+    console.log(`Seeded ${SEED_PRODUCTS.length} starter products.`);
+  }
+}
+
+export function ready() {
+  if (!starting) starting = init().catch((e) => { starting = null; throw e; });
+  return starting;
+}
+
+export async function query(sql, params = []) { await ready(); return driver.query(sql, params); }
+export async function tx(fn) { await ready(); return driver.tx(fn); }
+
 /* ---------- Settings ---------- */
-export function getSettings() {
+export async function getSettings() {
   const out = { ...DEFAULT_SETTINGS };
-  for (const r of db.prepare('SELECT key, value FROM settings').all()) out[r.key] = r.value;
+  for (const r of await query('SELECT key, value FROM settings')) out[r.key] = r.value;
   return out;
 }
-export function setSettings(obj) {
-  const up = db.prepare('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
-  tx(() => { for (const [k, v] of Object.entries(obj)) up.run(k, String(v)); });
+export async function setSettings(obj) {
+  await tx(async (c) => {
+    for (const [k, v] of Object.entries(obj)) {
+      await c.query('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [k, String(v)]);
+    }
+  });
 }
 
 /* ---------- Products ---------- */
@@ -123,71 +213,35 @@ function mapProduct(r, variants) {
   };
 }
 
-export function listProducts({ onlyActive = false } = {}) {
-  const rows = db.prepare(`SELECT * FROM products ${onlyActive ? 'WHERE active = 1' : ''} ORDER BY sort, rowid`).all();
-  const vars = db.prepare('SELECT * FROM variants ORDER BY product_id, sort, id').all();
+export async function listProducts({ onlyActive = false } = {}) {
+  const rows = await query(`SELECT * FROM products ${onlyActive ? 'WHERE active = 1' : ''} ORDER BY sort, id`);
+  const vars = await query('SELECT * FROM variants ORDER BY product_id, sort, id');
   const by = new Map();
   for (const v of vars) { if (!by.has(v.product_id)) by.set(v.product_id, []); by.get(v.product_id).push(v); }
   return rows.map((r) => mapProduct(r, by.get(r.id) || []));
 }
 
-export function getProduct(id) {
-  const r = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+export async function getProduct(id) {
+  const [r] = await query('SELECT * FROM products WHERE id = $1', [id]);
   if (!r) return null;
-  return mapProduct(r, db.prepare('SELECT * FROM variants WHERE product_id = ? ORDER BY sort, id').all(id));
+  return mapProduct(r, await query('SELECT * FROM variants WHERE product_id = $1 ORDER BY sort, id', [id]));
 }
 
 const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 50) || 'product';
 
-export function uniqueSlug(name) {
+export async function uniqueSlug(name) {
   const base = slugify(name);
   let id = base, n = 2;
-  while (db.prepare('SELECT 1 FROM products WHERE id = ?').get(id)) id = `${base}-${n++}`;
+  while ((await query('SELECT 1 FROM products WHERE id = $1', [id])).length) id = `${base}-${n++}`;
   return id;
 }
 
-// p is already validated by the server (see normalizeProduct in server.js).
-export function saveProduct(p) {
-  return tx(() => {
-    const exists = db.prepare('SELECT 1 FROM products WHERE id = ?').get(p.id);
-    const vals = [p.name, p.family, p.gender, p.description, p.color, p.cap, p.shape, p.image,
-      p.notes.top.join(', '), p.notes.heart.join(', '), p.notes.base.join(', '), p.occ.join(','),
-      p.intensity, p.longevity, p.projection, p.isSet ? 1 : 0, p.active ? 1 : 0, p.sort];
-    if (exists) {
-      db.prepare(`UPDATE products SET name=?, family=?, gender=?, description=?, color=?, cap=?, shape=?, image=?,
-        notes_top=?, notes_heart=?, notes_base=?, occ=?, intensity=?, longevity=?, projection=?, is_set=?, active=?, sort=?
-        WHERE id=?`).run(...vals, p.id);
-    } else {
-      db.prepare(`INSERT INTO products (name, family, gender, description, color, cap, shape, image,
-        notes_top, notes_heart, notes_base, occ, intensity, longevity, projection, is_set, active, sort, id)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...vals, p.id);
-    }
-    // Sync sizes by label: update existing, insert new, remove the ones that were dropped.
-    const keep = new Set(p.sizes.map((s) => s.label));
-    for (const v of db.prepare('SELECT id, label FROM variants WHERE product_id = ?').all(p.id)) {
-      if (!keep.has(v.label)) db.prepare('DELETE FROM variants WHERE id = ?').run(v.id);
-    }
-    p.sizes.forEach((s, i) => {
-      const cur = db.prepare('SELECT id FROM variants WHERE product_id = ? AND label = ?').get(p.id, s.label);
-      if (cur) db.prepare('UPDATE variants SET price=?, stock=?, sort=? WHERE id=?').run(s.price, s.stock, i, cur.id);
-      else db.prepare('INSERT INTO variants (product_id, label, price, stock, sort) VALUES (?,?,?,?,?)').run(p.id, s.label, s.price, s.stock, i);
-    });
-    return p.id;
-  });
+// p is already validated by the server (see normalizeProduct in app.js).
+export async function saveProduct(p) {
+  await tx((c) => saveProductWith(c, p));
+  return p.id;
 }
 
-export function deleteProduct(id) {
-  return db.prepare('DELETE FROM products WHERE id = ?').run(id).changes > 0;
-}
-
-/* ---------- First-run seed ---------- */
-if (db.prepare('SELECT COUNT(*) AS n FROM products').get().n === 0) {
-  SEED_PRODUCTS.forEach((p, i) => saveProduct({
-    gender: 'Unisex', image: '', isSet: false, active: true, sort: i, ...p,
-    notes: p.notes
-  }));
-  for (const pr of SEED_PROMOS) {
-    db.prepare('INSERT OR IGNORE INTO promos (code, percent, max_uses) VALUES (?, ?, ?)').run(pr.code, pr.percent, pr.maxUses || 0);
-  }
-  console.log(`Seeded ${SEED_PRODUCTS.length} starter products.`);
+export async function deleteProduct(id) {
+  return (await query('DELETE FROM products WHERE id = $1 RETURNING id', [id])).length > 0;
 }
