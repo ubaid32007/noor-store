@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noor Parfumerie</title>
+<meta name="description" content="Original eau de parfums built around notes you can name. Order online with cash on delivery or bank transfer.">
+<meta name="theme-color" content="#F1EFF5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/store.css">
+</head>
+<body>
+<div id="app">
+  <div class="announce" id="announce" hidden></div>
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a class="logo" href="#top" aria-label="Noor Parfumerie home">NOOR<small>PARFUMERIE</small></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="#shop">Shop</a>
+        <a href="#scent-finder">Scent finder</a>
+        <a href="#unfolding">How it unfolds</a>
+        <a href="#story">Story</a>
+        <a href="#faq">FAQ</a>
+        <a href="#track" data-act="open-track">Track order</a>
+      </nav>
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <button class="bag-btn" data-act="open-cart" aria-label="Open bag">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
+        <span>Bag</span><span class="bag-count" id="bag-count" aria-live="polite">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Eau de parfum · 50 ml and 100 ml</p>
+          <h1>Scent, composed slowly.</h1>
+          <p class="lead">Nine eau de parfums, each built around notes you can name. Start with the discovery set, then choose a bottle you will finish.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#shop">Shop fragrances</a>
+            <a class="btn" href="#scent-finder">Find your scent</a>
+          </div>
+          <ul class="perks" id="perks"></ul>
+        </div>
+        <div class="stage" id="stage" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section id="families" class="sec" style="padding-top:0">
+      <div class="wrap">
+        <div class="fam-grid" id="fam-grid"></div>
+      </div>
+    </section>
+
+    <section id="shop" class="sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">The collection</p>
+          <h2>Choose by family, note or name</h2>
+        </div>
+        <div class="toolbar">
+          <div class="field search">
+            <label for="q">Search</label>
+            <input class="input" id="q" type="search" placeholder="Try saffron, vanilla or cedar" autocomplete="off">
+          </div>
+          <div class="field sm">
+            <label for="gender">For</label>
+            <select class="select" id="gender">
+              <option>All</option><option>Women</option><option>Men</option><option>Unisex</option>
+            </select>
+          </div>
+          <div class="field sm">
+            <label for="sort">Sort</label>
+            <select class="select" id="sort">
+              <option value="featured">Featured</option>
+              <option value="asc">Price, low to high</option>
+              <option value="desc">Price, high to low</option>
+              <option value="name">Name, A to Z</option>
+            </select>
+          </div>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Scent family"></div>
+        <p class="result-line" id="result-line" aria-live="polite"></p>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <section id="scent-finder" class="sec" style="padding-top:0">
+      <div class="wrap">
+        <div class="quiz-box">
+          <div>
+            <p class="eyebrow">Scent finder</p>
+            <h2>Three questions, three matches</h2>
+            <p class="lead">Tell us when you wear it, what you like the sound of and how present it should be.</p>
+          </div>
+          <div class="quiz-main" id="quiz" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="unfolding" class="sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">Top, heart and base</p>
+          <h2>How a fragrance unfolds on skin</h2>
+          <p class="lead">Light notes arrive first and fade first. Heavier notes sit underneath and stay for hours. Pick a fragrance to see its three stages.</p>
+        </div>
+        <div class="unfold-top">
+          <div class="field">
+            <label for="unfold-sel">Fragrance</label>
+            <select class="select" id="unfold-sel"></select>
+          </div>
+        </div>
+        <div id="unfold-out"></div>
+      </div>
+    </section>
+
+    <section id="story" class="sec" style="padding-top:0">
+      <div class="wrap story">
+        <div>
+          <p class="eyebrow">Our approach</p>
+          <h2 style="margin-top:12px">One note you can name</h2>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:28px">
+          <div class="story-copy">
+            <p>Every fragrance here starts from a single idea: a rose, a stand of cedar, a cup of chai. The rest of the formula supports that note instead of hiding it.</p>
+            <p>That makes the bottles easy to read. If you like the way saffron smells, you will find it listed in plain words on every page that uses it.</p>
+          </div>
+          <ul class="points">
+            <li><strong>Plain note lists</strong><span>Top, heart and base notes shown on every product page.</span></li>
+            <li><strong>Try before you commit</strong><span>A discovery set with a 2 ml vial of every fragrance.</span></li>
+            <li><strong>Two sizes</strong><span>50 ml to start, 100 ml for the one you keep reaching for.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="sec" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head"><p class="eyebrow">Questions</p><h2>Before you order</h2></div>
+        <div class="faq">
+          <details><summary>How long does delivery take?</summary><p>Orders leave within two working days. Delivery usually takes three to five working days across Pakistan.</p></details>
+          <details><summary>Can I pay on delivery?</summary><p>Yes. Cash on delivery is available on every order. You can also choose bank transfer at checkout.</p></details>
+          <details><summary>What is in the discovery set?</summary><p>Nine 2 ml vials, one of each fragrance in the collection. It is the easiest way to find your favourite before buying a full bottle.</p></details>
+          <details><summary>Can I return a bottle?</summary><p>Unopened bottles can be returned within seven days of delivery. Opened bottles and discovery sets cannot be returned for hygiene reasons.</p></details>
+          <details><summary>How long does a bottle last?</summary><p>A 50 ml bottle gives roughly 500 sprays. Store it away from heat and direct sunlight to keep the scent true.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a class="logo" href="#top">NOOR<small>PARFUMERIE</small></a>
+          <p style="margin-top:16px;color:var(--muted);max-width:34ch">Original eau de parfums, composed around notes you can name.</p>
+        </div>
+        <div>
+          <h3>Shop</h3>
+          <ul>
+            <li><a href="#shop">All fragrances</a></li>
+            <li><a href="#scent-finder">Scent finder</a></li>
+            <li><a href="#faq">Delivery and returns</a></li>
+            <li><a href="#track" data-act="open-track">Track your order</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <ul id="ft-contact"></ul>
+        </div>
+      </div>
+      <p class="foot-note">© 2026 Noor Parfumerie. All rights reserved.</p>
+    </div>
+  </footer>
+</div>
+
+<div class="overlay center" id="ov-product" hidden role="dialog" aria-modal="true" aria-labelledby="pm-title"><div class="sheet" id="pm"></div></div>
+<div class="overlay right" id="ov-cart" hidden role="dialog" aria-modal="true" aria-labelledby="cart-title"><aside class="drawer" id="cart"></aside></div>
+<div class="overlay center" id="ov-checkout" hidden role="dialog" aria-modal="true" aria-labelledby="co-title"><div class="sheet" id="co"></div></div>
+<div class="overlay center" id="ov-track" hidden role="dialog" aria-modal="true" aria-labelledby="tr-title"><div class="sheet" id="tr" style="max-width:560px"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/store.js"></script>
+</body>
+</html>
