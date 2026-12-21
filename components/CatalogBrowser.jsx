@@ -32,7 +32,7 @@ export default function CatalogBrowser({ products, showBrand = true, tone = 'dar
     return [...l.filter(inStock), ...l.filter((p) => !inStock(p))];
   }, [products, q, brand, family, gender, sort, price, occ, strong]);
 
-  const chip = (active) => `rounded-full border px-4 py-2 text-[13px] transition ${active ? 'border-gold bg-gold text-ink' : tone === 'light' ? 'border-ivory-ink/25 hover:border-ivory-ink' : 'border-ink-line hover:border-gold'}`;
+  const chip = (active) => `rounded-full border px-4 py-2 text-[13px] transition ${active ? 'border-gold bg-gold text-on-gold' : tone === 'light' ? 'border-ivory-ink/25 hover:border-ivory-ink' : 'border-ink-line hover:border-gold'}`;
   const field = tone === 'light' ? 'input input-light' : 'input';
   const reset = () => router.replace(path, { scroll: false });
 

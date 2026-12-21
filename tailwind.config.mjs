@@ -4,8 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: '#0F0B0A', 2: '#17110F', 3: '#221A16', line: '#33281F' },
-        ivory: { DEFAULT: '#F4ECDD', 2: '#EADFCB', 3: '#DCCFB6', ink: '#1B1410', mute: '#6E6354' },
+        ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', 2: 'rgb(var(--ink-2) / <alpha-value>)', 3: 'rgb(var(--ink-3) / <alpha-value>)', line: 'rgb(var(--ink-line) / <alpha-value>)' },
+        ivory: { DEFAULT: 'rgb(var(--ivory) / <alpha-value>)', 2: '#EADFCB', 3: '#DCCFB6', ink: '#1B1410', mute: '#6E6354' },
+        band: { DEFAULT: 'rgb(var(--band) / <alpha-value>)' },
+        'on-gold': '#1B1410',
         gold: { DEFAULT: '#C9A24A', soft: '#E2C47E', deep: '#8F6E22' },
         oxblood: { DEFAULT: '#7B1E3A', soft: '#A63A59' }
       },

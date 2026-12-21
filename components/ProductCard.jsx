@@ -16,7 +16,7 @@ export default function ProductCard({ p, tone = 'dark' }) {
         <div className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"><ProductVisual product={p} w={700} /></div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
         {(out || left <= 5 || p.isSet) && (
-          <span className={`absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider2 ${out ? 'bg-ivory text-ivory-ink' : 'bg-ink/80 text-gold'}`}>
+          <span className={`absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider2 ${out ? 'bg-ivory text-ink' : 'bg-ink/80 text-gold'}`}>
             {out ? 'Sold out' : p.isSet ? 'Sample set' : 'Few left'}
           </span>
         )}

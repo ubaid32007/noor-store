@@ -160,7 +160,7 @@ export default async function Home() {
               const n = products.filter((p) => p.family === f).length, sample = products.find((p) => p.family === f);
               return (
                 <Link key={f} href={`/shop?family=${f}`} className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-2xl border border-ink-line p-6 transition hover:border-gold"
-                  style={{ background: `linear-gradient(180deg, transparent 20%, ${sample?.color || '#444'}55 120%), #17110F` }}>
+                  style={{ background: `linear-gradient(180deg, transparent 20%, ${sample?.color || '#444'}55 120%), rgb(var(--ink-2))` }}>
                   <span className="text-xs text-ivory/50">{n} fragrances</span>
                   <span className="mt-1 font-display text-4xl">{f}</span>
                   <span className="mt-2 text-sm leading-snug text-ivory/60">{d}</span>

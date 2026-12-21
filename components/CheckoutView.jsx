@@ -27,7 +27,7 @@ export default function CheckoutView() {
     const wa = done.whatsapp ? `https://wa.me/${encodeURIComponent(done.whatsapp)}?text=${encodeURIComponent(`Hello, I placed order ${done.ref}.`)}` : '';
     return (
       <div className="mx-auto max-w-2xl py-6">
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-gold text-ink"><Check width={28} height={28} /></span>
+        <span className="grid h-14 w-14 place-items-center rounded-full bg-gold text-on-gold"><Check width={28} height={28} /></span>
         <p className="eyebrow mt-8">Order received</p>
         <h2 className="mt-2 text-5xl">Thank you, {done.first}</h2>
         <p className="mt-4 font-display text-4xl tracking-widest text-gold">{done.ref}</p>

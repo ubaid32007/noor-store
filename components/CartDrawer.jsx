@@ -21,7 +21,7 @@ export default function CartDrawer() {
 
   return (
     <>
-      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[70] max-w-[calc(100%-2rem)] -translate-x-1/2 animate-rise rounded-full bg-ivory px-6 py-3 text-sm font-semibold text-ivory-ink shadow-2xl">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[70] max-w-[calc(100%-2rem)] -translate-x-1/2 animate-rise rounded-full bg-ivory px-6 py-3 text-sm font-semibold text-ink shadow-2xl">{toast}</div>}
       {drawer && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Shopping bag">
           <button className="absolute inset-0 animate-fade bg-black/70 backdrop-blur-sm" onClick={closeCart} aria-label="Close bag" />

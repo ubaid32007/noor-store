@@ -15,14 +15,15 @@ export const metadata = {
   openGraph: { type: 'website', siteName: 'Noor Parfumerie', title: 'Noor Parfumerie', description: 'Fine fragrance, delivered across Pakistan.' },
   robots: { index: true, follow: true }
 };
-export const viewport = { themeColor: '#0F0B0A', width: 'device-width', initialScale: 1 };
+export const viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#FBF7F0' }, { media: '(prefers-color-scheme: dark)', color: '#0F0B0A' }], width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }) {
   let catalog = null, failed = false;
   try { catalog = await getCatalog(); } catch (e) { console.error('Catalogue unavailable:', e.message); failed = true; }
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('noor-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="preconnect" href="https://images.unsplash.com" />
