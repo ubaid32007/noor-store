@@ -14,7 +14,7 @@ const Meter = ({ label, value, max }) => (
 );
 
 export default function ProductDetail({ p, related }) {
-  const { money, add, openCart, wish, toggleWish, notify } = useStore();
+  const { money, add, openCart, wish, toggleWish, notify, settings } = useStore();
   const firstOk = p.sizes.find((s) => s.stock > 0) || p.sizes[0];
   const [size, setSize] = useState(firstOk.label);
   const [qty, setQty] = useState(1);
@@ -22,7 +22,7 @@ export default function ProductDetail({ p, related }) {
   const out = !inStock(p), cap = Math.min(20, s.stock), brand = p.brand || 'Noor', on = wish.includes(p.id);
   const pick = (label) => { setSize(label); setQty(1); };
 
-  const addToBag = () => { if (add(p.id, s.label, qty)) { notify(`${p.name} added to bag`); openCart(); } };
+  const addToBag = () => { if (add(p.id, s.label, qty)) openCart(); };
   const tiers = [['Top', 'first 15 minutes', p.notes.top], ['Heart', 'the next few hours', p.notes.heart], ['Base', 'what lingers', p.notes.base]].filter((t) => t[2].length);
 
   return (
@@ -61,7 +61,11 @@ export default function ProductDetail({ p, related }) {
             <button className="btn btn-solid min-w-[200px] flex-1" disabled={out || s.stock < 1} onClick={addToBag}>{out ? 'Sold out' : s.stock < 1 ? 'Size sold out' : `Add to bag · ${money(s.price * qty)}`}</button>
             <button onClick={() => toggleWish(p.id)} aria-pressed={on} aria-label={`${on ? 'Remove' : 'Save'} ${p.name} ${on ? 'from saved' : 'for later'}`} className={`grid h-[50px] w-[50px] place-items-center rounded-full border transition hover:border-gold ${on ? 'border-oxblood-soft text-oxblood-soft' : 'border-ink-line'}`}><Heart filled={on} /></button>
           </div>
-          <p className="mt-4 text-sm text-ivory/50">Cash on delivery or bank transfer. <Link href="/delivery" className="underline hover:text-gold">Delivery details</Link></p>
+          <ul className="mt-6 grid gap-3 rounded-2xl border border-ink-line p-5 text-sm text-ivory/70 sm:grid-cols-3">
+            <li><span className="block text-[11px] font-semibold uppercase tracking-wider2 text-gold">Payment</span>Cash on delivery or bank transfer</li>
+            <li><span className="block text-[11px] font-semibold uppercase tracking-wider2 text-gold">Shipping</span>{settings.currency} {settings.shippingFee.toLocaleString('en-US')}, free over {settings.currency} {settings.freeShippingOver.toLocaleString('en-US')}</li>
+            <li><span className="block text-[11px] font-semibold uppercase tracking-wider2 text-gold">Tracking</span>Every order gets a number you can <Link href="/track" className="underline hover:text-gold">track</Link></li>
+          </ul>
 
           {tiers.length > 0 && (
             <div className="mt-12">
@@ -84,8 +88,16 @@ export default function ProductDetail({ p, related }) {
           {p.occ.length > 0 && <p className="mt-8 text-sm text-ivory/60">Best for {p.occ.map((o) => (o === 'day' ? 'daytime' : 'evenings')).join(' and ')}.</p>}
         </div>
       </section>
+      {!out && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-line bg-ink/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="min-w-0 flex-1"><p className="truncate font-display text-xl leading-tight">{p.name}</p><p className="text-xs tabular-nums text-ivory/60">{s.label} · {money(s.price)}</p></div>
+            <button className="btn btn-solid shrink-0" disabled={s.stock < 1} onClick={addToBag}>Add to bag</button>
+          </div>
+        </div>
+      )}
       {related.length > 0 && (
-        <section className="border-t border-ink-line bg-ink-2"><div className="wrap py-20">
+        <section className="border-t border-ink-line bg-ink-2"><div className="wrap py-20 pb-32 lg:pb-20">
           <SectionHead eyebrow="Continue" title="You may also" em="like" />
           <div className="grid grid-cols-1 gap-x-6 gap-y-14 min-[520px]:grid-cols-2 lg:grid-cols-4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </div></section>

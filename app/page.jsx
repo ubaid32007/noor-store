@@ -4,6 +4,7 @@ import { brandsOf, FAMILIES, img, isNoor, PHOTOS } from '@/lib/util';
 import ProductCard from '@/components/ProductCard';
 import { SectionHead } from '@/components/Section';
 import { Arrow } from '@/components/Icons';
+import TrustBar from '@/components/TrustBar';
 
 export default async function Home() {
   const { settings, products } = await getCatalog();
@@ -45,6 +46,8 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      <TrustBar settings={settings} />
 
       {/* Brand marquee */}
       <div className="overflow-hidden border-y border-ink-line bg-ink-2 py-5" aria-hidden="true">
@@ -115,6 +118,24 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      {/* Quick ways to shop */}
+      <section className="wrap py-20 sm:py-24">
+        <SectionHead eyebrow="Shop your way" title="Find it by" em="budget or moment" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ['/shop?price=u10', 'Under 10,000', `Everyday Noor scents under ${settings.currency} 10,000.`],
+            ['/shop?price=o30', 'Over 30,000', 'Designer icons and rare houses.'],
+            ['/shop?occ=day', 'For the day', 'Light, clean and easy at the office.'],
+            ['/shop?occ=evening', 'For the evening', 'Deeper scents for dinners and events.']
+          ].map(([href, t, d]) => (
+            <Link key={href} href={href} className="group flex min-h-[170px] flex-col justify-between rounded-2xl border border-ink-line p-6 transition hover:border-gold hover:bg-ink-2">
+              <span className="font-display text-3xl leading-tight">{t}</span>
+              <span className="flex items-end justify-between gap-4 text-sm text-ivory/60">{d}<Arrow width={18} height={18} className="shrink-0 text-gold transition group-hover:translate-x-1" /></span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* Families */}
       <section className="border-y border-ink-line bg-ink-2">

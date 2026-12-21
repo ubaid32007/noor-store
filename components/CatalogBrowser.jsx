@@ -4,11 +4,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from './ProductCard';
 import { allNotes, minPrice, inStock } from '@/lib/util';
 
+const PRICES = [['u10', 'Under 10,000', (n) => n < 10000], ['m', '10,000 to 30,000', (n) => n >= 10000 && n <= 30000], ['o30', 'Over 30,000', (n) => n > 30000]];
 const SORTS = [['featured', 'Featured'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['name', 'Name A to Z']];
 
 export default function CatalogBrowser({ products, showBrand = true, tone = 'dark' }) {
   const sp = useSearchParams(), router = useRouter(), path = usePathname();
-  const q = sp.get('q') || '', brand = sp.get('brand') || 'All', family = sp.get('family') || 'All', gender = sp.get('gender') || 'All', sort = sp.get('sort') || 'featured';
+  const q = sp.get('q') || '', brand = sp.get('brand') || 'All', family = sp.get('family') || 'All', gender = sp.get('gender') || 'All', sort = sp.get('sort') || 'featured', price = sp.get('price') || 'All', occ = sp.get('occ') || 'All', strong = sp.get('strong') || 'All';
   const set = (k, v) => {
     const n = new URLSearchParams(sp.toString());
     if (!v || v === 'All' || v === 'featured') n.delete(k); else n.set(k, v);
@@ -22,12 +23,14 @@ export default function CatalogBrowser({ products, showBrand = true, tone = 'dar
     let l = products.filter((p) =>
       (brand === 'All' || (p.brand || 'Noor') === brand) && (family === 'All' || p.family === family) &&
       (gender === 'All' || p.gender === gender || p.gender === 'Unisex') &&
+      (price === 'All' || (PRICES.find((x) => x[0] === price)?.[2](minPrice(p)) ?? true)) &&
+      (occ === 'All' || p.occ.includes(occ)) && (strong === 'All' || (!p.isSet && p.longevity >= 4)) &&
       (!s || `${p.brand || ''} ${p.name} ${p.family} ${allNotes(p).join(' ')}`.toLowerCase().includes(s)));
     if (sort === 'low') l = [...l].sort((a, b) => minPrice(a) - minPrice(b));
     else if (sort === 'high') l = [...l].sort((a, b) => minPrice(b) - minPrice(a));
     else if (sort === 'name') l = [...l].sort((a, b) => a.name.localeCompare(b.name));
     return [...l.filter(inStock), ...l.filter((p) => !inStock(p))];
-  }, [products, q, brand, family, gender, sort]);
+  }, [products, q, brand, family, gender, sort, price, occ, strong]);
 
   const chip = (active) => `rounded-full border px-4 py-2 text-[13px] transition ${active ? 'border-gold bg-gold text-ink' : tone === 'light' ? 'border-ivory-ink/25 hover:border-ivory-ink' : 'border-ink-line hover:border-gold'}`;
   const field = tone === 'light' ? 'input input-light' : 'input';
@@ -43,6 +46,13 @@ export default function CatalogBrowser({ products, showBrand = true, tone = 'dar
       </div>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Scent family">
         {['All', ...families].map((f) => <button key={f} aria-pressed={family === f} className={chip(family === f)} onClick={() => set('family', f)}>{f}</button>)}
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="More filters">
+        <span className="label mb-0 mr-1">Price (PKR)</span>
+        {PRICES.map(([v, l]) => <button key={v} aria-pressed={price === v} className={chip(price === v)} onClick={() => set('price', price === v ? 'All' : v)}>{l}</button>)}
+        <span className="label mb-0 ml-3 mr-1">Wear</span>
+        {[['day', 'Daytime'], ['evening', 'Evening']].map(([v, l]) => <button key={v} aria-pressed={occ === v} className={chip(occ === v)} onClick={() => set('occ', occ === v ? 'All' : v)}>{l}</button>)}
+        <button aria-pressed={strong === 'long'} className={chip(strong === 'long')} onClick={() => set('strong', strong === 'long' ? 'All' : 'long')}>Long lasting</button>
       </div>
       <p className="mb-8 mt-5 text-sm opacity-60" aria-live="polite">{list.length} {list.length === 1 ? 'fragrance' : 'fragrances'}</p>
       {list.length ? (

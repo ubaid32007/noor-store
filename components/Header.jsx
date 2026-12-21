@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useStore } from './Providers';
+import SearchOverlay from './SearchOverlay';
 import { Bag, Close, Heart, Menu, Search } from './Icons';
 
 const NAV = [
@@ -19,6 +20,8 @@ export default function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const closeSearch = () => setSearching(false);
   useEffect(() => { setOpen(false); }, [path]);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -42,7 +45,7 @@ export default function Header() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <Link href="/shop" className="grid h-11 w-11 place-items-center rounded-full hover:text-gold" aria-label="Search the shop"><Search /></Link>
+            <button onClick={() => setSearching(true)} className="grid h-11 w-11 place-items-center rounded-full hover:text-gold" aria-label="Search the shop"><Search /></button>
             <Link href="/wishlist" className="relative grid h-11 w-11 place-items-center rounded-full hover:text-gold" aria-label={`Saved fragrances (${wish.length})`}>
               <Heart />
               {wish.length > 0 && <span className="absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-oxblood-soft px-1 text-[10px] font-bold text-white">{wish.length}</span>}
@@ -60,6 +63,7 @@ export default function Header() {
           </nav>
         )}
       </header>
+      {searching && <SearchOverlay onClose={closeSearch} />}
     </>
   );
 }
