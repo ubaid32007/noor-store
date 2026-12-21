@@ -16,7 +16,7 @@ const rules = {
 };
 
 export default function CheckoutView() {
-  const { lines, totals, promo, money, ready, clearCart, settings } = useStore();
+  const { lines, totals, promo, money, ready, clearCart, settings, gift, setGift } = useStore();
   const router = useRouter();
   const [f, setF] = useState({ name: '', phone: '', email: '', addr: '', city: '', notes: '', website: '' });
   const [pay, setPay] = useState('Cash on delivery');
@@ -58,7 +58,7 @@ export default function CheckoutView() {
       const r = await api('/api/orders', { method: 'POST', body: {
         items: lines.map((l) => ({ id: l.id, size: l.size, qty: l.qty })),
         customer: { name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), address: f.addr.trim(), city: f.city.trim(), notes: f.notes.trim() },
-        payment: pay, promo: promo ? promo.code : '', website: f.website } });
+        payment: pay, promo: promo ? promo.code : '', giftWrap: gift.wrap, giftNote: gift.wrap ? gift.note.trim() : '', website: f.website } });
       setDone({ ...r, first: f.name.trim().split(/\s+/)[0], items: snapshot, address: `${f.addr.trim()}, ${f.city.trim()}` });
       clearCart(); router.refresh(); window.scrollTo({ top: 0 });
     } catch (er) {
@@ -86,6 +86,17 @@ export default function CheckoutView() {
         <div className="grid gap-5 sm:grid-cols-2">{Field({ id: 'city', label: 'City', auto: 'address-level2' })}</div>
         <div><label className="label" htmlFor="f-notes">Order notes (optional)</label><textarea id="f-notes" className="input min-h-[90px] py-3" value={f.notes} onChange={on('notes')} /></div>
         <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={on('website')} /></label></div>
+        <div className={`rounded-2xl border p-5 transition ${gift.wrap ? 'border-gold bg-gold/10' : 'border-ink-line'}`}>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-1 accent-[#C9A24A]" checked={gift.wrap} onChange={(e) => setGift((g) => ({ ...g, wrap: e.target.checked }))} />
+            <span><b className="block text-sm">This is a gift</b><span className="text-xs text-ivory/55">Gift wrapping with a handwritten card{settings.giftWrapFee > 0 ? `, ${money(settings.giftWrapFee)}` : ', free'}. Prices are not included in the parcel.</span></span>
+          </label>
+          {gift.wrap && (
+            <div className="mt-4"><label className="label" htmlFor="f-gift">Message for the card (optional)</label>
+              <textarea id="f-gift" className="input min-h-[80px] py-3" maxLength={200} value={gift.note} onChange={(e) => setGift((g) => ({ ...g, note: e.target.value }))} />
+              <p className="mt-1 text-right text-xs text-ivory/40">{gift.note.length}/200</p></div>
+          )}
+        </div>
         <fieldset><legend className="label">Payment</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {[['Cash on delivery', 'Pay when it arrives.'], ['Bank transfer', 'Details are shown after you order.']].map(([v, d]) => (

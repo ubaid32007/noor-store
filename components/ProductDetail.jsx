@@ -6,6 +6,7 @@ import ProductVisual from './ProductVisual';
 import ProductCard from './ProductCard';
 import { Crumbs, SectionHead } from './Section';
 import { Heart, Minus, Plus } from './Icons';
+import Stars from './Stars';
 import { inStock } from '@/lib/util';
 
 const Meter = ({ label, value, max }) => (
@@ -13,7 +14,7 @@ const Meter = ({ label, value, max }) => (
     <div className="flex gap-1" role="img" aria-label={`${label}: ${value} of ${max}`}>{Array.from({ length: max }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < value ? 'bg-gold' : 'bg-ink-line'}`} />)}</div></div>
 );
 
-export default function ProductDetail({ p, related }) {
+export default function ProductDetail({ p, related, reviews }) {
   const { money, add, openCart, wish, toggleWish, notify, settings } = useStore();
   const firstOk = p.sizes.find((s) => s.stock > 0) || p.sizes[0];
   const [size, setSize] = useState(firstOk.label);
@@ -37,6 +38,7 @@ export default function ProductDetail({ p, related }) {
         <div>
           <p className="eyebrow">{brand}{p.isSet ? ' · Sample set' : ` · ${p.family} · ${p.gender}`}</p>
           <h1 className="mt-3 text-[clamp(3rem,7vw,5.2rem)]">{p.name}</h1>
+          {reviews?.count > 0 && <a href="#reviews-h" className="mt-4 inline-flex items-center gap-3 text-sm text-ivory/70 hover:text-gold"><Stars value={reviews.average} /><span>{reviews.average.toFixed(1)} · {reviews.count} {reviews.count === 1 ? 'review' : 'reviews'}</span></a>}
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ivory/75">{p.description}</p>
 
           <p className="mt-8 font-display text-4xl tabular-nums">{money(s.price)}</p>
@@ -66,6 +68,8 @@ export default function ProductDetail({ p, related }) {
             <li><span className="block text-[11px] font-semibold uppercase tracking-wider2 text-gold">Shipping</span>{settings.currency} {settings.shippingFee.toLocaleString('en-US')}, free over {settings.currency} {settings.freeShippingOver.toLocaleString('en-US')}</li>
             <li><span className="block text-[11px] font-semibold uppercase tracking-wider2 text-gold">Tracking</span>Every order gets a number you can <Link href="/track" className="underline hover:text-gold">track</Link></li>
           </ul>
+
+          <p className="mt-4 text-sm text-ivory/55"><Link href="/returns" className="underline hover:text-gold">Returns</Link> · <Link href="/authenticity" className="underline hover:text-gold">Authenticity promise</Link> · Gift wrapping available at checkout</p>
 
           {tiers.length > 0 && (
             <div className="mt-12">

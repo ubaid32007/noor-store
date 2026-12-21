@@ -3,6 +3,7 @@ import Providers from '@/components/Providers';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
+import WhatsAppButton from '@/components/WhatsAppButton';
 import { getCatalog } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }) {
             <main id="main">{children}</main>
             <Footer settings={catalog.settings} products={catalog.products} />
             <CartDrawer />
+            <WhatsAppButton />
           </Providers>
         )}
       </body>

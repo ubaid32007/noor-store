@@ -27,7 +27,7 @@ export function PromoBox() {
 }
 
 export default function OrderSummary({ editable = false, children }) {
-  const { lines, totals, money, setQty, settings } = useStore();
+  const { lines, totals, money, setQty, settings, gift } = useStore();
   return (
     <aside className="h-fit rounded-3xl border border-ink-line bg-ink-2 p-6 sm:p-8">
       <h2 className="font-display text-3xl">Order summary</h2>
@@ -46,6 +46,7 @@ export default function OrderSummary({ editable = false, children }) {
         <div className="flex justify-between pt-3 text-ivory/70"><span>Subtotal</span><span className="tabular-nums">{money(totals.sub)}</span></div>
         {totals.disc > 0 && <div className="flex justify-between text-gold"><span>Promo</span><span className="tabular-nums">−{money(totals.disc)}</span></div>}
         <div className="flex justify-between text-ivory/70"><span>Delivery</span><span className="tabular-nums">{totals.ship ? money(totals.ship) : 'Free'}</span></div>
+        {totals.giftFee > 0 && <div className="flex justify-between text-ivory/70"><span>Gift wrap</span><span className="tabular-nums">{money(totals.giftFee)}</span></div>}
         <div className="flex justify-between border-t border-ink-line pt-3 text-xl font-semibold"><span>Total</span><span className="tabular-nums">{money(totals.total)}</span></div>
         {settings.freeShippingOver > 0 && totals.ship > 0 && <p className="text-xs text-ivory/50">Free delivery over {money(settings.freeShippingOver)}.</p>}
       </div>

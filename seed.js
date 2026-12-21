@@ -63,5 +63,8 @@ export const DEFAULT_SETTINGS = {
   hours: 'Monday to Saturday, 10:00 to 18:00',
   announcement: '',
   bankDetails: 'Bank: (your bank)\nAccount title: (your account title)\nAccount number / IBAN: (your IBAN)\nPlease send the payment screenshot on WhatsApp with your order number.',
+  giftWrapFee: '250',
+  returnsPolicy: 'Sealed, unopened bottles can be returned within 7 days of delivery for an exchange or refund. For hygiene reasons we cannot take back fragrances that have been opened or sprayed. If something arrives damaged or is not what you ordered, message us with your order number and a photo and we will make it right.',
+  authenticityText: 'We sell only genuine, sealed fragrances. Designer bottles arrive in their original packaging. If you ever doubt a bottle, contact us with your order number and we will look into it straight away.',
   tzOffset: '5'
 };

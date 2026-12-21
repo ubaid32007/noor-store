@@ -120,6 +120,25 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 ALTER TABLE products ADD COLUMN IF NOT EXISTS brand TEXT NOT NULL DEFAULT 'Noor';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_wrap INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_fee INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_note TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS reviews (
+  id SERIAL PRIMARY KEY,
+  product_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  verified INTEGER NOT NULL DEFAULT 0,
+  approved INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id, approved);
+CREATE TABLE IF NOT EXISTS subscribers (
+  email TEXT PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_items_order ON order_items(order_id);
@@ -266,4 +285,14 @@ export async function saveProduct(p) {
 
 export async function deleteProduct(id) {
   return (await query('DELETE FROM products WHERE id = $1 RETURNING id', [id])).length > 0;
+}
+
+/* ---------- Reviews ---------- */
+export async function listReviews(productId) {
+  const rows = await query('SELECT id, name, rating, title, body, verified, created_at FROM reviews WHERE product_id = $1 AND approved = 1 ORDER BY id DESC LIMIT 50', [productId]);
+  const [st] = await query('SELECT COUNT(*)::int AS n, COALESCE(ROUND(AVG(rating)::numeric, 1), 0)::float8 AS avg FROM reviews WHERE product_id = $1 AND approved = 1', [productId]);
+  return {
+    count: st.n, average: st.avg,
+    items: rows.map((r) => ({ id: r.id, name: r.name, rating: r.rating, title: r.title, body: r.body, verified: !!r.verified, date: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at }))
+  };
 }

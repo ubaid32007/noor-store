@@ -5,6 +5,7 @@ import ProductCard from '@/components/ProductCard';
 import { SectionHead } from '@/components/Section';
 import { Arrow } from '@/components/Icons';
 import TrustBar from '@/components/TrustBar';
+import { ARTICLES } from '@/lib/journal';
 
 export default async function Home() {
   const { settings, products } = await getCatalog();
@@ -132,6 +133,19 @@ export default async function Home() {
             <Link key={href} href={href} className="group flex min-h-[170px] flex-col justify-between rounded-2xl border border-ink-line p-6 transition hover:border-gold hover:bg-ink-2">
               <span className="font-display text-3xl leading-tight">{t}</span>
               <span className="flex items-end justify-between gap-4 text-sm text-ivory/60">{d}<Arrow width={18} height={18} className="shrink-0 text-gold transition group-hover:translate-x-1" /></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Journal */}
+      <section className="wrap py-20 sm:py-24">
+        <SectionHead eyebrow="Journal" title="Notes on" em="fragrance" href="/journal" cta="All guides" />
+        <div className="grid gap-4 md:grid-cols-3">
+          {ARTICLES.slice(0, 3).map((a) => (
+            <Link key={a.slug} href={`/journal/${a.slug}`} className="group flex min-h-[200px] flex-col justify-between rounded-2xl border border-ink-line p-6 transition hover:border-gold hover:bg-ink-2">
+              <h3 className="font-display text-3xl leading-tight group-hover:text-gold">{a.title}</h3>
+              <p className="mt-6 text-sm text-ivory/55">{a.read} read</p>
             </Link>
           ))}
         </div>

@@ -1,6 +1,8 @@
 import { PageHero } from '@/components/Section';
 export const metadata = { title: 'Questions', description: 'Delivery, payment, returns and fragrance basics.' };
 const FAQ = [
+  ['Can I send a fragrance as a gift?', 'Yes. Tick "This is a gift" at checkout to add gift wrapping and a card with your message. Prices are not included in the parcel.'],
+  ['Are the reviews real?', 'Yes. Reviews are written by customers and we publish them after reading them. A verified buyer badge means the customer gave an order number and phone number that match an order containing that fragrance.'],
   ['How long does delivery take?', 'Orders are confirmed by message and dispatched within one to two working days. Delivery usually takes two to five working days depending on your city.'],
   ['How do I pay?', 'Choose cash on delivery, or bank transfer. For bank transfer the account details appear after you place the order. Send us the payment screenshot with your order number.'],
   ['Can I track my order?', 'Yes. Use the Track page with your order number and the phone number you gave at checkout.'],

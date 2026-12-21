@@ -8,7 +8,7 @@ export default async function Delivery() {
     ['Delivery', `Delivery within Pakistan costs ${cur(s.shippingFee)}${s.freeShippingOver ? ` and is free on orders over ${cur(s.freeShippingOver)}` : ''}. We confirm every order by message before dispatch and usually deliver within two to five working days.`],
     ['Payment', 'Pay by cash on delivery or by bank transfer. Bank transfer orders are dispatched after we receive your payment screenshot.'],
     ['Damaged or wrong item', 'Check your parcel when it arrives. If something is damaged or wrong, message us the same day with photos and your order number and we will arrange a replacement.'],
-    ['Returns', 'For hygiene reasons we cannot take back opened fragrances. Unopened items in original packaging can be returned within seven days of delivery. Contact us first so we can arrange it.']
+    ['Returns', s.returnsPolicy]
   ];
   return (
     <>

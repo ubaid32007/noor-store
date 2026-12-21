@@ -133,7 +133,8 @@ function publicSettings(s) {
     storeName: s.storeName, currency: s.currency,
     shippingFee: Number(s.shippingFee) || 0, freeShippingOver: Number(s.freeShippingOver) || 0,
     contactEmail: s.contactEmail, contactPhone: s.contactPhone, whatsapp: digits(s.whatsapp),
-    hours: s.hours, announcement: s.announcement
+    hours: s.hours, announcement: s.announcement,
+    giftWrapFee: Number(s.giftWrapFee) || 0, returnsPolicy: s.returnsPolicy || '', authenticityText: s.authenticityText || ''
   };
 }
 
@@ -182,6 +183,9 @@ async function createOrder(body, settings) {
   const payment = String(body.payment || '');
   if (!PAYMENTS.includes(payment)) throw bad('Choose a payment method.');
 
+  const giftWrap = body.giftWrap === true;
+  const giftNote = giftWrap ? str(body.giftNote, 'Gift message', { max: 200 }) : '';
+  const giftFee = giftWrap ? Number(settings.giftWrapFee) || 0 : 0;
   const shippingFee = Number(settings.shippingFee) || 0;
   const freeOver = Number(settings.freeShippingOver) || 0;
   const promoIn = body.promo ? String(body.promo).trim().toUpperCase() : '';
@@ -214,7 +218,7 @@ async function createOrder(body, settings) {
     }
     const after = subtotal - discount;
     const shipping = freeOver > 0 && after >= freeOver ? 0 : shippingFee;
-    const total = after + shipping;
+    const total = after + shipping + giftFee;
 
     // Lowest id first, so two orders never lock the same rows in opposite order.
     for (const l of [...lines].sort((a, b) => a.vid - b.vid)) {
@@ -228,14 +232,14 @@ async function createOrder(body, settings) {
       if (!(await db.query('SELECT 1 FROM orders WHERE ref = $1', [ref])).length) break;
     }
     const [row] = await db.query(
-      `INSERT INTO orders (ref, name, phone, email, address, city, notes, payment, promo, subtotal, discount, shipping, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-      [ref, customer.name, customer.phone, customer.email, customer.address, customer.city, customer.notes, payment, promoCode, subtotal, discount, shipping, total]);
+      `INSERT INTO orders (ref, name, phone, email, address, city, notes, payment, promo, subtotal, discount, shipping, total, gift_wrap, gift_fee, gift_note)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+      [ref, customer.name, customer.phone, customer.email, customer.address, customer.city, customer.notes, payment, promoCode, subtotal, discount, shipping, total, giftWrap ? 1 : 0, giftFee, giftNote]);
     for (const l of lines) {
       await db.query('INSERT INTO order_items (order_id, product_id, variant_id, name, size, unit_price, qty) VALUES ($1,$2,$3,$4,$5,$6,$7)',
         [row.id, l.pid, l.vid, l.name, l.size, l.price, l.qty]);
     }
-    return { orderId: row.id, ref, total, subtotal, discount, shipping, payment, customer, lines };
+    return { orderId: row.id, ref, total, subtotal, discount, shipping, giftFee, giftNote, giftWrap, payment, customer, lines };
   });
 }
 
@@ -246,7 +250,7 @@ app.post('/api/orders', ah(async (req, res) => {
   // Awaited on purpose: hosted functions can be frozen right after the response is sent.
   try { await notifyOrder(o, settings); } catch (e) { console.error('Notification failed:', e.message); }
   res.status(201).json({
-    ref: o.ref, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, payment: o.payment,
+    ref: o.ref, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping, giftFee: o.giftFee, payment: o.payment,
     bankDetails: o.payment === 'Bank transfer' ? settings.bankDetails : '',
     whatsapp: digits(settings.whatsapp)
   });
@@ -261,6 +265,50 @@ app.get('/api/track', ah(async (req, res) => {
   if (!o || phone.length < 7 || digits(o.phone).slice(-7) !== phone.slice(-7)) throw new HttpError(404, 'We could not find an order with those details.');
   const items = await D.query('SELECT name, size, qty, unit_price FROM order_items WHERE order_id = $1', [o.id]);
   res.json({ ref: o.ref, status: o.status, paid: !!o.paid, total: o.total, createdAt: iso(o.created_at), payment: o.payment, items });
+}));
+
+/* ---------- Reviews and newsletter ---------- */
+app.get('/api/reviews', ah(async (req, res) => {
+  const id = str(req.query.product, 'Product', { min: 1, max: 80 });
+  res.set('Cache-Control', 'no-store');
+  res.json(await D.listReviews(id));
+}));
+
+app.post('/api/reviews', ah(async (req, res) => {
+  const b = req.body || {};
+  if (b.website) throw bad('Could not send your review.');
+  if (limited(`review:${req.ip}`, 5, 3_600_000)) throw new HttpError(429, 'Too many reviews from this connection. Please try again later.');
+  const productId = str(b.productId, 'Product', { min: 1, max: 80 });
+  const [prod] = await D.query('SELECT id FROM products WHERE id = $1 AND active = 1', [productId]);
+  if (!prod) throw bad('That fragrance was not found.');
+  const name = str(b.name, 'Your name', { min: 2, max: 60 });
+  const rating = int(b.rating, 'Rating', { min: 1, max: 5 });
+  const title = str(b.title, 'Title', { max: 80 });
+  const body = str(b.body, 'Review', { min: 10, max: 1000 });
+  if (/https?:\/\/|www\./i.test(`${title} ${body}`)) throw bad('Please leave links out of your review.');
+  // A review is marked verified only when the order reference and phone match an order containing this fragrance.
+  let verified = 0;
+  const ref = String(b.orderRef || '').trim().toUpperCase();
+  if (ref) {
+    const phone = digits(b.phone);
+    const [o] = await D.query("SELECT id, phone FROM orders WHERE ref = $1 AND status <> 'cancelled'", [ref]);
+    if (!o || phone.length < 7 || digits(o.phone).slice(-7) !== phone.slice(-7)) throw bad('We could not match that order reference and phone number. Leave both empty to post without verification.');
+    const has = await D.query('SELECT 1 FROM order_items WHERE order_id = $1 AND product_id = $2', [o.id, productId]);
+    if (!has.length) throw bad('That order does not include this fragrance.');
+    verified = 1;
+  }
+  await D.query('INSERT INTO reviews (product_id, name, rating, title, body, verified) VALUES ($1,$2,$3,$4,$5,$6)', [productId, name, rating, title, body, verified]);
+  res.status(201).json({ ok: true });
+}));
+
+app.post('/api/subscribe', ah(async (req, res) => {
+  const b = req.body || {};
+  if (b.website) return res.status(201).json({ ok: true });
+  if (limited(`sub:${req.ip}`, 5, 3_600_000)) throw new HttpError(429, 'Too many attempts. Please try again later.');
+  const email = str(b.email, 'Email', { min: 5, max: 120 }).toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Enter a valid email address.');
+  await D.query('INSERT INTO subscribers (email) VALUES ($1) ON CONFLICT (email) DO NOTHING', [email]);
+  res.status(201).json({ ok: true });
 }));
 
 /* ---------- Order notifications (email + webhook, both optional) ---------- */
@@ -280,7 +328,7 @@ if (process.env.SMTP_HOST) {
 async function notifyOrder(o, settings) {
   const money = (n) => `${settings.currency} ${Number(n).toLocaleString('en-US')}`;
   const itemsText = o.lines.map((l) => `  ${l.qty} x ${l.name} (${l.size})  ${money(l.price * l.qty)}`).join('\n');
-  const summary = `Order ${o.ref}\n\n${itemsText}\n\nSubtotal: ${money(o.subtotal)}\nDiscount: ${money(o.discount)}\nShipping: ${money(o.shipping)}\nTotal: ${money(o.total)}\nPayment: ${o.payment}`;
+  const summary = `Order ${o.ref}\n\n${itemsText}\n\nSubtotal: ${money(o.subtotal)}\nDiscount: ${money(o.discount)}\nShipping: ${money(o.shipping)}\n${o.giftWrap ? `Gift wrap: ${money(o.giftFee)}\nGift message: ${o.giftNote || '-'}\n` : ''}Total: ${money(o.total)}\nPayment: ${o.payment}`;
   const from = process.env.MAIL_FROM || process.env.SMTP_USER;
 
   if (mailer && process.env.OWNER_EMAIL) {
@@ -400,11 +448,11 @@ admin.get('/orders.csv', ah(async (req, res) => {
   const items = await D.query('SELECT order_id, name, size, qty FROM order_items');
   const by = new Map();
   for (const i of items) { if (!by.has(i.order_id)) by.set(i.order_id, []); by.get(i.order_id).push(`${i.qty} x ${i.name} (${i.size})`); }
-  const head = ['Order', 'Date (UTC)', 'Status', 'Paid', 'Name', 'Phone', 'Email', 'Address', 'City', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Total', 'Payment', 'Promo', 'Customer note', 'Admin note'];
+  const head = ['Order', 'Date (UTC)', 'Status', 'Paid', 'Name', 'Phone', 'Email', 'Address', 'City', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Gift wrap', 'Gift message', 'Total', 'Payment', 'Promo', 'Customer note', 'Admin note'];
   const lines = [head.map(cell).join(',')];
   for (const o of rows) {
     lines.push([o.ref, iso(o.created_at), o.status, o.paid ? 'yes' : 'no', o.name, o.phone, o.email, o.address, o.city, (by.get(o.id) || []).join('; '),
-      o.subtotal, o.discount, o.shipping, o.total, o.payment, o.promo, o.notes, o.admin_note].map(cell).join(','));
+      o.subtotal, o.discount, o.shipping, o.gift_fee, o.gift_note, o.total, o.payment, o.promo, o.notes, o.admin_note].map(cell).join(','));
   }
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="orders.csv"' });
   res.send('\ufeff' + lines.join('\r\n'));
@@ -503,6 +551,31 @@ admin.delete('/promos/:code', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+/* Reviews and subscribers */
+admin.get('/reviews', ah(async (req, res) => {
+  const rows = await D.query(`SELECT r.id, r.product_id, p.name AS product, r.name, r.rating, r.title, r.body, r.verified, r.approved, r.created_at
+    FROM reviews r LEFT JOIN products p ON p.id = r.product_id ORDER BY r.approved, r.id DESC LIMIT 200`);
+  res.json(rows.map((r) => ({ ...r, verified: !!r.verified, approved: !!r.approved, created_at: iso(r.created_at) })));
+}));
+admin.patch('/reviews/:id', ah(async (req, res) => {
+  const id = int(req.params.id, 'Review', { min: 1, max: 2_000_000_000 });
+  await D.query('UPDATE reviews SET approved = $1 WHERE id = $2', [req.body?.approved ? 1 : 0, id]);
+  res.json({ ok: true });
+}));
+admin.delete('/reviews/:id', ah(async (req, res) => {
+  const id = int(req.params.id, 'Review', { min: 1, max: 2_000_000_000 });
+  await D.query('DELETE FROM reviews WHERE id = $1', [id]);
+  res.json({ ok: true });
+}));
+admin.get('/subscribers', ah(async (req, res) => {
+  const rows = await D.query('SELECT email, created_at FROM subscribers ORDER BY created_at DESC LIMIT 1000');
+  res.json(rows.map((r) => ({ email: r.email, created_at: iso(r.created_at) })));
+}));
+admin.delete('/subscribers/:email', ah(async (req, res) => {
+  await D.query('DELETE FROM subscribers WHERE email = $1', [String(req.params.email).toLowerCase()]);
+  res.json({ ok: true });
+}));
+
 /* Settings */
 admin.get('/settings', ah(async (req, res) => res.json(await D.getSettings())));
 admin.put('/settings', ah(async (req, res) => {
@@ -518,6 +591,9 @@ admin.put('/settings', ah(async (req, res) => {
     hours: str(b.hours, 'Opening hours', { max: 120 }),
     announcement: str(b.announcement, 'Announcement', { max: 160 }),
     bankDetails: str(b.bankDetails, 'Bank details', { max: 600 }),
+    giftWrapFee: String(int(b.giftWrapFee ?? 0, 'Gift wrap fee', { max: 100_000 })),
+    returnsPolicy: str(b.returnsPolicy, 'Returns policy', { max: 1500 }),
+    authenticityText: str(b.authenticityText, 'Authenticity promise', { max: 1500 }),
     tzOffset: String(Number(b.tzOffset) >= -12 && Number(b.tzOffset) <= 14 ? Number(b.tzOffset) : 0)
   };
   await D.setSettings(next);

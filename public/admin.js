@@ -38,7 +38,7 @@ var view = 'orders';
 function shell() {
   root.innerHTML = '<header class="top"><div class="wrap"><span class="brand">NOOR<small>ADMIN</small></span>' +
     '<nav class="tabs" aria-label="Admin sections">' +
-    [['orders', 'Orders'], ['products', 'Products'], ['promos', 'Promo codes'], ['settings', 'Settings']].map(function (t) {
+    [['orders', 'Orders'], ['products', 'Products'], ['promos', 'Promo codes'], ['reviews', 'Reviews'], ['subscribers', 'Subscribers'], ['settings', 'Settings']].map(function (t) {
       return '<button class="tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') +
     '</nav><a class="btn sm" href="/" target="_blank" rel="noopener">View store</a><button class="btn sm" data-act="logout">Sign out</button></div></header>' +
@@ -50,7 +50,7 @@ function go(v) {
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
     if (b.dataset.tab === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  ({ orders: ordersView, products: productsView, promos: promosView, settings: settingsView })[v]();
+  ({ orders: ordersView, products: productsView, promos: promosView, reviews: reviewsView, subscribers: subscribersView, settings: settingsView })[v]();
 }
 function openSheet(html) { var ov = $('#ov'); ov.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>'; ov.hidden = false; document.body.style.overflow = 'hidden'; var f = ov.querySelector('input,select,textarea,button'); if (f) f.focus(); }
 function closeSheet() { var ov = $('#ov'); if (ov) { ov.hidden = true; ov.innerHTML = ''; } document.body.style.overflow = ''; }
@@ -100,11 +100,13 @@ function openOrder(id) {
       '<dt>Address</dt><dd>' + esc(o.address) + ', ' + esc(o.city) + '</dd>' +
       '<dt>Payment</dt><dd>' + esc(o.payment) + '</dd>' +
       (o.notes ? '<dt>Customer note</dt><dd>' + esc(o.notes) + '</dd>' : '') +
-      (o.promo ? '<dt>Promo</dt><dd>' + esc(o.promo) + '</dd>' : '') + '</dl>' +
+      (o.promo ? '<dt>Promo</dt><dd>' + esc(o.promo) + '</dd>' : '') +
+      (o.gift_wrap ? '<dt>Gift</dt><dd>Gift wrap requested' + (o.gift_note ? ' · message: “' + esc(o.gift_note) + '”' : '') + '</dd>' : '') + '</dl>' +
       '<div class="lines">' + o.items.map(function (i) { return '<div><span>' + i.qty + ' × ' + esc(i.name) + ' · ' + esc(i.size) + '</span><span>' + money(i.unit_price * i.qty) + '</span></div>'; }).join('') +
       '<div><span>Subtotal</span><span>' + money(o.subtotal) + '</span></div>' +
       (o.discount ? '<div><span>Discount</span><span>\u2212' + money(o.discount) + '</span></div>' : '') +
       '<div><span>Shipping</span><span>' + (o.shipping ? money(o.shipping) : 'Free') + '</span></div>' +
+      (o.gift_wrap ? '<div><span>Gift wrap</span><span>' + (o.gift_fee ? money(o.gift_fee) : 'Free') + '</span></div>' : '') +
       '<div><span>Total</span><span>' + money(o.total) + '</span></div></div>' +
       '<form id="order-form" data-id="' + o.id + '" novalidate><div class="row"><div class="field"><label for="o-status">Status</label><select class="select" id="o-status">' +
       STATUSES.map(function (s) { return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + (o.status === 'cancelled' && s !== 'cancelled' ? ' disabled' : '') + '>' + s[0].toUpperCase() + s.slice(1) + '</option>'; }).join('') +
@@ -212,8 +214,42 @@ function settingsView() {
       '<div class="grid2">' + f('whatsapp', 'WhatsApp number (with country code, e.g. 923001234567)', s.whatsapp, 'maxlength="20"') + f('hours', 'Opening hours', s.hours, 'maxlength="120"') + '</div>' +
       f('announcement', 'Announcement bar (leave empty to hide)', s.announcement, 'maxlength="160" placeholder="Free delivery this weekend"') +
       '<div class="field"><label for="s-bankDetails">Bank transfer details (shown to customers who choose bank transfer)</label><textarea id="s-bankDetails" maxlength="600">' + esc(s.bankDetails) + '</textarea></div>' +
+      f('giftWrapFee', 'Gift wrap fee (0 = free)', s.giftWrapFee, 'type="number" min="0"') +
+      '<div class="field"><label for="s-returnsPolicy">Returns policy (shown on the Returns page and product pages)</label><textarea id="s-returnsPolicy" maxlength="1500">' + esc(s.returnsPolicy) + '</textarea></div>' +
+      '<div class="field"><label for="s-authenticityText">Authenticity promise (shown on the Authenticity page). Only keep what is true for your stock.</label><textarea id="s-authenticityText" maxlength="1500">' + esc(s.authenticityText) + '</textarea></div>' +
       f('tzOffset', 'Your time zone, hours from UTC (Pakistan is 5)', s.tzOffset, 'type="number" min="-12" max="14" step="0.5"') +
       '<p class="err" id="s-err" role="alert"></p><div><button class="btn primary" type="submit">Save settings</button></div></form>';
+  }).catch(function (e) { toast(e.message); });
+}
+
+/* ---------- Reviews ---------- */
+function reviewsView() {
+  $('#main').innerHTML = '<div class="bar"><h2 style="font-size:2rem;flex:1 1 auto">Reviews</h2></div><p class="hint" style="margin-bottom:12px">Customer reviews stay hidden until you approve them. Verified means the customer gave an order number and phone that match an order containing this fragrance.</p><div id="rtable"></div>';
+  api('/api/admin/reviews').then(function (rows) {
+    var el = $('#rtable'); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<div class="card">No reviews yet.</div>'; return; }
+    el.innerHTML = '<div class="tablewrap"><table><thead><tr><th>Fragrance</th><th>Review</th><th>Status</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+      var stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+      return '<tr><td>' + esc(r.product || r.product_id) + '<br><small>' + esc(when(r.created_at)) + '</small></td>' +
+        '<td><strong>' + stars + '</strong> ' + esc(r.title) + '<br>' + esc(r.body) + '<br><small>' + esc(r.name) + (r.verified ? ' · verified buyer' : '') + '</small></td>' +
+        '<td>' + (r.approved ? 'Published' : '<strong>Waiting</strong>') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn sm" data-act="review-toggle" data-id="' + r.id + '" data-approved="' + (r.approved ? '1' : '0') + '">' + (r.approved ? 'Hide' : 'Publish') + '</button> ' +
+        '<button class="btn sm" data-act="review-del" data-id="' + r.id + '">Delete</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }).catch(function (e) { toast(e.message); });
+}
+
+/* ---------- Subscribers ---------- */
+function subscribersView() {
+  $('#main').innerHTML = '<div class="bar"><h2 style="font-size:2rem;flex:1 1 auto">Newsletter subscribers</h2></div><div id="stable"></div>';
+  api('/api/admin/subscribers').then(function (rows) {
+    var el = $('#stable'); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<div class="card">No subscribers yet.</div>'; return; }
+    el.innerHTML = '<p class="hint" style="margin-bottom:12px">' + rows.length + ' subscriber' + (rows.length === 1 ? '' : 's') + '. Select the box below and copy all addresses.</p>' +
+      '<textarea readonly style="width:100%;min-height:90px;margin-bottom:14px" onfocus="this.select()">' + esc(rows.map(function (r) { return r.email; }).join(', ')) + '</textarea>' +
+      '<div class="tablewrap"><table><thead><tr><th>Email</th><th>Joined</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+        return '<tr><td>' + esc(r.email) + '</td><td>' + esc(when(r.created_at)) + '</td><td><button class="btn sm" data-act="sub-del" data-email="' + esc(r.email) + '">Remove</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
   }).catch(function (e) { toast(e.message); });
 }
 
@@ -233,6 +269,16 @@ document.addEventListener('click', function (e) {
     case 'del-product':
       if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Click again to delete'; break; }
       api('/api/admin/products/' + encodeURIComponent(t.dataset.id), { method: 'DELETE' }).then(function () { closeSheet(); toast('Product deleted'); productsView(); }).catch(function (er) { toast(er.message); });
+      break;
+    case 'review-toggle':
+      api('/api/admin/reviews/' + t.dataset.id, { method: 'PATCH', body: { approved: t.dataset.approved !== '1' } }).then(function () { toast('Review updated'); reviewsView(); }).catch(function (er) { toast(er.message); });
+      break;
+    case 'review-del':
+      if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Sure?'; break; }
+      api('/api/admin/reviews/' + t.dataset.id, { method: 'DELETE' }).then(reviewsView).catch(function (er) { toast(er.message); });
+      break;
+    case 'sub-del':
+      api('/api/admin/subscribers/' + encodeURIComponent(t.dataset.email), { method: 'DELETE' }).then(subscribersView).catch(function (er) { toast(er.message); });
       break;
     case 'toggle-promo':
       api('/api/admin/promos/' + encodeURIComponent(t.dataset.code), { method: 'PUT', body: { percent: Number(t.dataset.pct), max_uses: Number(t.dataset.max), active: t.dataset.active !== '1' } }).then(promosView).catch(function (er) { toast(er.message); });
@@ -274,7 +320,7 @@ document.addEventListener('submit', function (e) {
   } else if (id === 'settings-form') {
     var g = function (k) { return $('#s-' + k).value; };
     var body2 = {};
-    ['storeName', 'currency', 'shippingFee', 'freeShippingOver', 'contactEmail', 'contactPhone', 'whatsapp', 'hours', 'announcement', 'bankDetails', 'tzOffset'].forEach(function (k) { body2[k] = g(k); });
+    ['storeName', 'currency', 'shippingFee', 'freeShippingOver', 'contactEmail', 'contactPhone', 'whatsapp', 'hours', 'announcement', 'bankDetails', 'giftWrapFee', 'returnsPolicy', 'authenticityText', 'tzOffset'].forEach(function (k) { body2[k] = g(k); });
     api('/api/admin/settings', { method: 'PUT', body: body2 }).then(function () { currency = body2.currency; toast('Settings saved'); }).catch(function (er) { err('#s-err', er.message); });
   }
 });

@@ -13,6 +13,7 @@ export default function Providers({ settings, products, children }) {
   const [cart, setCart] = useState([]);
   const [promo, setPromo] = useState(null);
   const [wish, setWish] = useState([]);
+  const [gift, setGift] = useState({ wrap: false, note: '' });
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState('');
   const [ready, setReady] = useState(false);
@@ -62,7 +63,7 @@ export default function Providers({ settings, products, children }) {
     const s = byId.get(id)?.sizes.find((x) => x.label === size);
     setCart((c) => (qty < 1 ? c.filter((i) => !(i.id === id && i.size === size)) : c.map((i) => (i.id === id && i.size === size ? { ...i, qty: Math.min(20, s ? s.stock : 1, qty) } : i))));
   }, [byId]);
-  const clearCart = useCallback(() => { setCart([]); setPromo(null); }, []);
+  const clearCart = useCallback(() => { setCart([]); setPromo(null); setGift({ wrap: false, note: '' }); }, []);
   const toggleWish = useCallback((id) => {
     setWish((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
   }, []);
@@ -77,10 +78,11 @@ export default function Providers({ settings, products, children }) {
     const disc = promo ? Math.round(sub * promo.percent / 100) : 0, after = sub - disc;
     const free = settings.freeShippingOver > 0 && after >= settings.freeShippingOver;
     const ship = count === 0 ? 0 : (free ? 0 : settings.shippingFee);
-    return { sub, count, disc, after, ship, total: after + ship };
-  }, [lines, promo, settings]);
+    const giftFee = count > 0 && gift.wrap ? settings.giftWrapFee : 0;
+    return { sub, count, disc, after, ship, giftFee, total: after + ship + giftFee };
+  }, [lines, promo, settings, gift.wrap]);
 
-  const value = { settings, products, byId, money, cart, lines, totals, promo, setPromo, add, quickAdd, setQty, clearCart, wish, toggleWish,
+  const value = { settings, products, byId, money, cart, lines, totals, promo, setPromo, gift, setGift, add, quickAdd, setQty, clearCart, wish, toggleWish,
     drawer, openCart: () => setDrawer(true), closeCart: () => setDrawer(false), notify, toast, ready };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
