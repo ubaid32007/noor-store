@@ -109,7 +109,8 @@ export default function CheckoutView() {
       </div>
       <OrderSummary>
         {formErr && <p role="alert" className="mt-5 rounded-xl border border-red-400/50 px-4 py-3 text-sm text-red-200">{formErr}</p>}
-        <button type="submit" className="btn btn-solid mt-6 w-full" disabled={busy}>{busy ? 'Placing order…' : `Place order · ${money(totals.total)}`}</button>
+        <p className="mt-5 text-center text-xs text-ivory/50">By placing your order you agree to our <Link href="/terms" className="underline hover:text-gold">terms of sale</Link> and <Link href="/privacy" className="underline hover:text-gold">privacy policy</Link>.</p>
+        <button type="submit" className="btn btn-solid mt-3 w-full" disabled={busy}>{busy ? 'Placing order…' : `Place order · ${money(totals.total)}`}</button>
         <p className="mt-3 text-center text-xs text-ivory/45">By ordering you agree to our <Link href="/delivery" className="underline">delivery terms</Link>.</p>
       </OrderSummary>
     </form>
