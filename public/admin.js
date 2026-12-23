@@ -156,7 +156,10 @@ function openProduct(id) {
     '<div class="field"><label for="p-sort">Display order</label><input class="input" id="p-sort" type="number" min="0" value="' + esc(p.sort) + '"></div></div>' +
     '<div class="grid2" style="margin-top:12px"><div class="field"><label for="p-color">Liquid colour</label><input class="swatch" id="p-color" type="color" value="' + esc(p.color) + '"></div>' +
     '<div class="field"><label for="p-cap">Cap colour</label><input class="swatch" id="p-cap" type="color" value="' + esc(p.cap) + '"></div></div>' +
-    '<div class="field" style="margin-top:12px"><label for="p-image">Photo link (optional)</label><input class="input" id="p-image" maxlength="500" placeholder="https://…/photo.jpg" value="' + esc(p.image) + '"><span class="hint">Paste a link to your product photo (https). Leave empty to show the drawn bottle.</span></div>' +
+    '<div class="field" style="margin-top:12px"><label for="p-file">Product photo</label>' +
+    '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img id="p-prev" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--surface-2,#1a1412);' + (p.image ? '' : 'display:none') + '" src="' + esc(p.image) + '">' +
+    '<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0"><input class="input" id="p-file" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint" id="p-up-msg">Choose a photo from your phone or computer. It is resized and saved automatically.</span></div></div>' +
+    '<label for="p-image" style="margin-top:10px">Or paste a photo link</label><input class="input" id="p-image" maxlength="500" placeholder="https://…/photo.jpg" value="' + esc(p.image) + '"><span class="hint">Leave both empty to show the drawn bottle.</span></div>' +
     '<div class="grid3" style="margin-top:12px"><div class="field"><label for="p-top">Top notes</label><input class="input" id="p-top" placeholder="Saffron, Bergamot" value="' + esc(p.notes.top.join(', ')) + '"></div>' +
     '<div class="field"><label for="p-heart">Heart notes</label><input class="input" id="p-heart" value="' + esc(p.notes.heart.join(', ')) + '"></div>' +
     '<div class="field"><label for="p-base">Base notes</label><input class="input" id="p-base" value="' + esc(p.notes.base.join(', ')) + '"></div></div>' +
@@ -218,8 +221,25 @@ function settingsView() {
       '<div class="field"><label for="s-returnsPolicy">Returns policy (shown on the Returns page and product pages)</label><textarea id="s-returnsPolicy" maxlength="1500">' + esc(s.returnsPolicy) + '</textarea></div>' +
       '<div class="field"><label for="s-authenticityText">Authenticity promise (shown on the Authenticity page). Only keep what is true for your stock.</label><textarea id="s-authenticityText" maxlength="1500">' + esc(s.authenticityText) + '</textarea></div>' +
       f('tzOffset', 'Your time zone, hours from UTC (Pakistan is 5)', s.tzOffset, 'type="number" min="-12" max="14" step="0.5"') +
-      '<p class="err" id="s-err" role="alert"></p><div><button class="btn primary" type="submit">Save settings</button></div></form>';
+      '<p class="err" id="s-err" role="alert"></p><div><button class="btn primary" type="submit">Save settings</button></div></form>' +
+      '<div class="card" id="alerts-card" style="max-width:760px;margin-top:18px"><h3 style="font-size:1.3rem;margin-bottom:8px">Order alerts</h3><div id="alerts-body" class="hint">Checking…</div></div>';
+    loadAlerts();
   }).catch(function (e) { toast(e.message); });
+}
+
+/* ---------- Order alerts ---------- */
+function loadAlerts() {
+  api('/api/admin/alerts').then(function (a) {
+    var el = $('#alerts-body'); if (!el) return;
+    var on = [];
+    if (a.telegram) on.push('Telegram'); if (a.email) on.push('Email to you'); if (a.webhook) on.push('Webhook');
+    var cust = a.customerEmail ? 'Customers who give an email also get a confirmation.' : 'Customer confirmation emails are off.';
+    if (!on.length) {
+      el.innerHTML = '<p><strong>No alerts are set up.</strong> New orders only appear in the Orders tab.</p><p class="hint" style="margin-top:6px">Easiest option is Telegram: open @BotFather in Telegram, send /newbot, then add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in the hosting settings. ' + esc(cust) + '</p>';
+    } else {
+      el.innerHTML = '<p><strong>On:</strong> ' + esc(on.join(', ')) + '. ' + esc(cust) + '</p><p style="margin-top:10px"><button class="btn sm" type="button" data-act="alert-test">Send a test alert</button></p><p class="hint" id="alert-msg" style="margin-top:8px"></p>';
+    }
+  }).catch(function () {});
 }
 
 /* ---------- Reviews ---------- */
@@ -277,6 +297,12 @@ document.addEventListener('click', function (e) {
       if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Sure?'; break; }
       api('/api/admin/reviews/' + t.dataset.id, { method: 'DELETE' }).then(reviewsView).catch(function (er) { toast(er.message); });
       break;
+    case 'alert-test':
+      t.disabled = true;
+      api('/api/admin/alerts/test', { method: 'POST', body: {} }).then(function (r) {
+        var m = $('#alert-msg'); if (m) m.textContent = (r.sent.length ? 'Sent to: ' + r.sent.join(', ') + '. ' : '') + (r.errors.length ? 'Problem: ' + r.errors.join('; ') : '');
+      }).catch(function (er) { var m = $('#alert-msg'); if (m) m.textContent = er.message; }).then(function () { t.disabled = false; });
+      break;
     case 'sub-del':
       api('/api/admin/subscribers/' + encodeURIComponent(t.dataset.email), { method: 'DELETE' }).then(subscribersView).catch(function (er) { toast(er.message); });
       break;
@@ -295,7 +321,34 @@ var searchT;
 document.addEventListener('input', function (e) {
   if (e.target.id === 'oq') { clearTimeout(searchT); searchT = setTimeout(function () { ofilter.q = e.target.value.trim(); loadOrders(); }, 250); }
 });
+function shrinkPhoto(file) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onerror = function () { reject(new Error('Could not read that file.')); };
+    fr.onload = function () {
+      var im = new Image();
+      im.onerror = function () { reject(new Error('That file is not a usable image.')); };
+      im.onload = function () {
+        var max = 1400, sc = Math.min(1, max / Math.max(im.width, im.height));
+        var c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { b ? resolve({ blob: b, preview: fr.result }) : reject(new Error('Could not process the photo.')); }, 'image/jpeg', 0.86);
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
 document.addEventListener('change', function (e) {
+  if (e.target.id === 'p-file' && e.target.files && e.target.files[0]) {
+    var msg = $('#p-up-msg'); msg.textContent = 'Uploading…';
+    shrinkPhoto(e.target.files[0]).then(function (r) {
+      return fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'noor-admin', 'Content-Type': 'image/jpeg' }, body: r.blob })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { if (!res.ok) throw new Error(j.error || 'Upload failed.'); return j; }); })
+        .then(function (j) { $('#p-image').value = j.url; var pv = $('#p-prev'); pv.src = r.preview; pv.style.display = ''; msg.textContent = 'Photo uploaded. Press Save product to keep it.'; });
+    }).catch(function (er) { msg.textContent = er.message; });
+    return;
+  }
   if (e.target.id === 'os') { ofilter.status = e.target.value; loadOrders(); }
 });
 

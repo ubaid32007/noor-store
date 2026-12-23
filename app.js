@@ -325,34 +325,73 @@ if (process.env.SMTP_HOST) {
   } catch (e) { console.error('Email disabled:', e.message); }
 }
 
+/** Telegram: create a bot with @BotFather, then set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. */
+async function sendTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) return false;
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, text: text.slice(0, 3900), disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!r.ok) throw new Error(`Telegram responded ${r.status}`);
+  return true;
+}
+
+function alertChannels() {
+  return {
+    email: Boolean(mailer && process.env.OWNER_EMAIL),
+    customerEmail: Boolean(mailer),
+    telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID),
+    webhook: Boolean(process.env.ORDER_WEBHOOK_URL)
+  };
+}
+
 async function notifyOrder(o, settings) {
   const money = (n) => `${settings.currency} ${Number(n).toLocaleString('en-US')}`;
   const itemsText = o.lines.map((l) => `  ${l.qty} x ${l.name} (${l.size})  ${money(l.price * l.qty)}`).join('\n');
   const summary = `Order ${o.ref}\n\n${itemsText}\n\nSubtotal: ${money(o.subtotal)}\nDiscount: ${money(o.discount)}\nShipping: ${money(o.shipping)}\n${o.giftWrap ? `Gift wrap: ${money(o.giftFee)}\nGift message: ${o.giftNote || '-'}\n` : ''}Total: ${money(o.total)}\nPayment: ${o.payment}`;
+  const details = `${summary}\n\nCustomer: ${o.customer.name}\nPhone: ${o.customer.phone}\nEmail: ${o.customer.email || '-'}\nAddress: ${o.customer.address}, ${o.customer.city}\nNotes: ${o.customer.notes || '-'}`;
   const from = process.env.MAIL_FROM || process.env.SMTP_USER;
 
+  const jobs = [];
   if (mailer && process.env.OWNER_EMAIL) {
-    await mailer.sendMail({
-      from, to: process.env.OWNER_EMAIL, subject: `New order ${o.ref} (${money(o.total)})`,
-      text: `${summary}\n\nCustomer: ${o.customer.name}\nPhone: ${o.customer.phone}\nEmail: ${o.customer.email || '-'}\nAddress: ${o.customer.address}, ${o.customer.city}\nNotes: ${o.customer.notes || '-'}`
-    });
+    jobs.push(['owner email', () => mailer.sendMail({ from, to: process.env.OWNER_EMAIL, subject: `New order ${o.ref} (${money(o.total)})`, text: details })]);
   }
   if (mailer && o.customer.email) {
     const pay = o.payment === 'Bank transfer' ? `\n\nBank transfer details:\n${settings.bankDetails}\n` : '';
-    await mailer.sendMail({
+    jobs.push(['customer email', () => mailer.sendMail({
       from, to: o.customer.email, subject: `Your ${settings.storeName} order ${o.ref}`,
       text: `Thank you, ${o.customer.name.split(/\s+/)[0]}.\n\nWe received your order.\n\n${summary}${pay}\nDelivering to: ${o.customer.address}, ${o.customer.city}\n\nWe will confirm it shortly.`
-    });
+    })]);
   }
+  if (alertChannels().telegram) jobs.push(['telegram', () => sendTelegram(`New order ${o.ref}\n\n${details}`)]);
   if (process.env.ORDER_WEBHOOK_URL) {
-    const r = await fetch(process.env.ORDER_WEBHOOK_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'order.created', ref: o.ref, total: o.total, payment: o.payment, customer: o.customer, items: o.lines }),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!r.ok) throw new Error(`Webhook responded ${r.status}`);
+    jobs.push(['webhook', async () => {
+      const r = await fetch(process.env.ORDER_WEBHOOK_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'order.created', ref: o.ref, total: o.total, payment: o.payment, customer: o.customer, items: o.lines }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) throw new Error(`Webhook responded ${r.status}`);
+    }]);
   }
+  // One failing channel must not stop the others.
+  const results = await Promise.allSettled(jobs.map(([, fn]) => fn()));
+  results.forEach((r, i) => { if (r.status === 'rejected') console.error(`Alert via ${jobs[i][0]} failed:`, r.reason?.message); });
 }
+
+/* ---------- Photo uploads (stored in the database, served from /api/img) ---------- */
+const IMAGE_TYPES = { 'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8, 'image/png': (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
+  'image/webp': (b) => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' };
+
+app.get('/api/img/:id', ah(async (req, res) => {
+  if (!/^[a-f0-9]{24}$/.test(req.params.id)) throw new HttpError(404, 'Not found.');
+  const [row] = await D.query('SELECT mime, data FROM uploads WHERE id = $1', [req.params.id]);
+  if (!row) throw new HttpError(404, 'Not found.');
+  res.set({ 'Content-Type': row.mime, 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'" });
+  res.send(Buffer.from(row.data));
+}));
 
 /* ---------- Admin API ---------- */
 app.post('/api/admin/login', (req, res) => {
@@ -374,6 +413,30 @@ admin.use(requireAdmin);
 app.use('/api/admin', admin);
 
 admin.get('/me', (req, res) => res.json({ ok: true }));
+
+admin.post('/upload', express.raw({ type: Object.keys(IMAGE_TYPES), limit: '3mb' }), ah(async (req, res) => {
+  const mime = (req.get('content-type') || '').split(';')[0].trim();
+  const body = req.body;
+  if (!IMAGE_TYPES[mime] || !Buffer.isBuffer(body) || body.length < 100) throw new HttpError(400, 'Upload a JPG, PNG or WebP photo.');
+  if (!IMAGE_TYPES[mime](body)) throw new HttpError(400, 'That file is not a valid image.');
+  const id = crypto.randomBytes(12).toString('hex');
+  await D.query('INSERT INTO uploads (id, mime, data) VALUES ($1, $2, $3)', [id, mime, body]);
+  res.status(201).json({ url: `/api/img/${id}` });
+}));
+
+admin.get('/alerts', (req, res) => res.json(alertChannels()));
+admin.post('/alerts/test', ah(async (req, res) => {
+  const ch = alertChannels();
+  const sent = [];
+  const errors = [];
+  const settings = await D.getSettings();
+  const text = `Test alert from ${settings.storeName}. New orders will arrive here.`;
+  if (ch.telegram) { try { await sendTelegram(text); sent.push('Telegram'); } catch (e) { errors.push(`Telegram: ${e.message}`); } }
+  if (ch.email) { try { await mailer.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: process.env.OWNER_EMAIL, subject: 'Test alert', text }); sent.push('Email'); } catch (e) { errors.push(`Email: ${e.message}`); } }
+  if (ch.webhook) { try { const r = await fetch(process.env.ORDER_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'test' }), signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`status ${r.status}`); sent.push('Webhook'); } catch (e) { errors.push(`Webhook: ${e.message}`); } }
+  if (!sent.length && !errors.length) throw new HttpError(400, 'No alert channel is set up yet.');
+  res.json({ sent, errors });
+}));
 
 admin.get('/stats', ah(async (req, res) => {
   const off = Number((await D.getSettings()).tzOffset) || 0;

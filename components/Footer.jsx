@@ -38,6 +38,8 @@ export default function Footer({ settings, products }) {
             <li><Link href="/delivery" className="hover:text-gold">Delivery</Link></li>
             <li><Link href="/returns" className="hover:text-gold">Returns</Link></li>
             <li><Link href="/authenticity" className="hover:text-gold">Authenticity</Link></li>
+            <li><Link href="/privacy" className="hover:text-gold">Privacy</Link></li>
+            <li><Link href="/terms" className="hover:text-gold">Terms of sale</Link></li>
             <li><Link href="/journal" className="hover:text-gold">Journal</Link></li>
             <li><Link href="/faq" className="hover:text-gold">Questions</Link></li>
             <li><Link href="/contact" className="hover:text-gold">Contact</Link></li>
